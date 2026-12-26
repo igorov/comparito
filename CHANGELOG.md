@@ -5,6 +5,13 @@ Todos los cambios relevantes de **Comparito** se documentan en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.1.2] - 2026-12-26
+
+### Añadido
+- Releases multiplataforma automáticos en GitHub Actions para **Debian/Ubuntu (`.deb`)**, **Linux Universal (`AppImage`)** y **Windows 10/11 (`x64` portable `.exe` en `.zip`)** con `SHA256SUMS.txt`.
+- Icono multi-resolución para Windows (`comparito.ico` + `comparito.rc`) y estilo `Fusion` en Windows.
+- Pestañas de instalación para **Linux Universal (AppImage)** y **Windows (.exe portable sin administrador)** en la página oficial.
+
 ## [0.1.1] - 2026-12-26
 
 ### Cambiado

@@ -1,3 +1,11 @@
+comparito (0.1.2-1) unstable; urgency=medium
+
+  * New upstream release:
+    - Automated cross-platform releases (.deb, AppImage, Windows portable).
+    - Updated product website for v0.1.2 downloads.
+
+ -- Ernesto Igor Laura Mamani <igorov87@gmail.com>  Sat, 26 Dec 2026 16:00:00 -0500
+
 comparito (0.1.1-1) unstable; urgency=medium
 
   * New upstream release:
