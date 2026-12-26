@@ -32,7 +32,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *toolbarLayout = new QHBoxLayout();
     toolbarLayout->setContentsMargins(6, 4, 6, 2);
 
-    m_summaryLabel = new QLabel(QStringLiteral("Selecciona un archivo para ver sus diferencias."), this);
+    m_summaryLabel = new QLabel(tr("Select a file to view differences."), this);
     m_summaryLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_summaryLabel->setMinimumWidth(0);
     QFont summaryFont = m_summaryLabel->font();
@@ -40,16 +40,16 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     m_summaryLabel->setFont(summaryFont);
 
     m_viewModeCombo = new QComboBox(this);
-    m_viewModeCombo->addItem(QStringLiteral("Lado a lado"));
-    m_viewModeCombo->addItem(QStringLiteral("Unificada"));
+    m_viewModeCombo->addItem(tr("Side by side"));
+    m_viewModeCombo->addItem(tr("Unified"));
 
-    m_ignoreWhitespaceCheck = new QCheckBox(QStringLiteral("Ignorar espacios"), this);
+    m_ignoreWhitespaceCheck = new QCheckBox(tr("Ignore whitespace"), this);
 
     m_prevDiffBtn = new QToolButton(this);
     m_prevDiffBtn->setIcon(QIcon::fromTheme(QStringLiteral("go-up")));
-    m_prevDiffBtn->setText(QStringLiteral("Anterior"));
+    m_prevDiffBtn->setText(tr("Previous"));
     m_prevDiffBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_prevDiffBtn->setToolTip(QStringLiteral("Diferencia anterior (Shift+F7)"));
+    m_prevDiffBtn->setToolTip(tr("Previous difference (Shift+F7)"));
 
     m_hunkCounterLabel = new QLabel(QStringLiteral("0 / 0"), this);
     m_hunkCounterLabel->setMinimumWidth(52);
@@ -57,9 +57,9 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
 
     m_nextDiffBtn = new QToolButton(this);
     m_nextDiffBtn->setIcon(QIcon::fromTheme(QStringLiteral("go-down")));
-    m_nextDiffBtn->setText(QStringLiteral("Siguiente"));
+    m_nextDiffBtn->setText(tr("Next"));
     m_nextDiffBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_nextDiffBtn->setToolTip(QStringLiteral("Siguiente diferencia (F7)"));
+    m_nextDiffBtn->setToolTip(tr("Next difference (F7)"));
 
     toolbarLayout->addWidget(m_summaryLabel, 1);
     toolbarLayout->addWidget(m_ignoreWhitespaceCheck);
@@ -74,7 +74,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     m_stack = new QStackedWidget(this);
 
     // Pagina 0: mensaje vacio / informativo
-    m_emptyLabel = new QLabel(QStringLiteral("Sin archivo seleccionado."), this);
+    m_emptyLabel = new QLabel(tr("No file selected."), this);
     m_emptyLabel->setAlignment(Qt::AlignCenter);
     m_emptyLabel->setWordWrap(true);
     m_stack->addWidget(m_emptyLabel);
@@ -87,7 +87,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *leftLayout = new QVBoxLayout(leftContainer);
     leftLayout->setContentsMargins(0, 0, 0, 0);
     leftLayout->setSpacing(2);
-    m_leftHeaderLabel = new QLabel(QStringLiteral("Izquierda"), this);
+    m_leftHeaderLabel = new QLabel(tr("Left"), this);
     m_leftHeaderLabel->setContentsMargins(6, 2, 6, 2);
     m_leftHeaderLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_leftHeaderLabel->setMinimumWidth(0);
@@ -101,7 +101,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *rightLayout = new QVBoxLayout(rightContainer);
     rightLayout->setContentsMargins(0, 0, 0, 0);
     rightLayout->setSpacing(2);
-    m_rightHeaderLabel = new QLabel(QStringLiteral("Derecha"), this);
+    m_rightHeaderLabel = new QLabel(tr("Right"), this);
     m_rightHeaderLabel->setContentsMargins(6, 2, 6, 2);
     m_rightHeaderLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_rightHeaderLabel->setMinimumWidth(0);
@@ -135,7 +135,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *binLeftBox = new QWidget(hexSplitter);
     auto *binLeftLayout = new QVBoxLayout(binLeftBox);
     binLeftLayout->setContentsMargins(0, 0, 0, 0);
-    binLeftLayout->addWidget(new QLabel(QStringLiteral("Hexadecimal Izquierda:"), binLeftBox));
+    binLeftLayout->addWidget(new QLabel(tr("Left Hex Dump:"), binLeftBox));
     m_binaryLeftHex = new QPlainTextEdit(binLeftBox);
     m_binaryLeftHex->setReadOnly(true);
     m_binaryLeftHex->setFont(fixedFont);
@@ -144,7 +144,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *binRightBox = new QWidget(hexSplitter);
     auto *binRightLayout = new QVBoxLayout(binRightBox);
     binRightLayout->setContentsMargins(0, 0, 0, 0);
-    binRightLayout->addWidget(new QLabel(QStringLiteral("Hexadecimal Derecha:"), binRightBox));
+    binRightLayout->addWidget(new QLabel(tr("Right Hex Dump:"), binRightBox));
     m_binaryRightHex = new QPlainTextEdit(binRightBox);
     m_binaryRightHex->setReadOnly(true);
     m_binaryRightHex->setFont(fixedFont);
@@ -204,9 +204,9 @@ void DiffViewerWidget::clearView(const QString &message) {
     m_rightPath.clear();
     m_result = FileDiffResult{};
     m_currentHunkIndex = -1;
-    m_summaryLabel->setText(QStringLiteral("Sin selección"));
+    m_summaryLabel->setText(tr("No selection"));
     m_emptyLabel->setText(message.isEmpty()
-                              ? QStringLiteral("Selecciona un archivo para ver sus diferencias.")
+                              ? tr("Select a file to view differences.")
                               : message);
     m_stack->setCurrentWidget(m_emptyLabel);
     updateNavigationControls();
@@ -253,7 +253,7 @@ void DiffViewerWidget::syncHorizontalScroll(int value) {
 
 void DiffViewerWidget::renderResult() {
     if (!m_result.errorMessage.isEmpty()) {
-        m_summaryLabel->setText(QStringLiteral("Error al comparar"));
+        m_summaryLabel->setText(tr("Error comparing"));
         m_emptyLabel->setText(m_result.errorMessage);
         m_stack->setCurrentWidget(m_emptyLabel);
         updateNavigationControls();
@@ -268,17 +268,17 @@ void DiffViewerWidget::renderResult() {
     }
 
     if (m_result.leftExists && m_result.rightExists && m_result.identical) {
-        m_summaryLabel->setText(QStringLiteral("Archivos idénticos (%1 líneas)")
+        m_summaryLabel->setText(tr("Identical files (%1 lines)")
                                     .arg(m_result.stats.equalLines));
     } else if (m_result.leftExists && !m_result.rightExists) {
-        m_summaryLabel->setText(QStringLiteral("Solo en izquierda (%1 líneas)")
+        m_summaryLabel->setText(tr("Left only (%1 lines)")
                                     .arg(m_result.stats.deletedLines));
     } else if (!m_result.leftExists && m_result.rightExists) {
-        m_summaryLabel->setText(QStringLiteral("Solo en derecha (%1 líneas)")
+        m_summaryLabel->setText(tr("Right only (%1 lines)")
                                     .arg(m_result.stats.addedLines));
     } else {
         m_summaryLabel->setText(
-            QStringLiteral("+%1 añadidas, -%2 eliminadas, ~%3 modificadas  (%4 bloques)")
+            tr("+%1 added, -%2 deleted, ~%3 modified (%4 hunks)")
                 .arg(m_result.stats.addedLines)
                 .arg(m_result.stats.deletedLines)
                 .arg(m_result.stats.modifiedLines)
@@ -308,9 +308,9 @@ void DiffViewerWidget::renderResult() {
 }
 
 void DiffViewerWidget::renderSideBySide() {
-    m_leftHeaderLabel->setText(m_leftPath.isEmpty() ? QStringLiteral("Izquierda (no existe)") : m_leftPath);
+    m_leftHeaderLabel->setText(m_leftPath.isEmpty() ? tr("Left (does not exist)") : m_leftPath);
     m_leftHeaderLabel->setToolTip(m_leftPath);
-    m_rightHeaderLabel->setText(m_rightPath.isEmpty() ? QStringLiteral("Derecha (no existe)") : m_rightPath);
+    m_rightHeaderLabel->setText(m_rightPath.isEmpty() ? tr("Right (does not exist)") : m_rightPath);
     m_rightHeaderLabel->setToolTip(m_rightPath);
 
     QString leftText;
@@ -391,7 +391,7 @@ void DiffViewerWidget::renderUnified() {
 
 QString DiffViewerWidget::formatHexDump(const QByteArray &data, qint64 baseOffset) {
     if (data.isEmpty()) {
-        return QStringLiteral("(sin datos)");
+        return tr("(no data)");
     }
     QString out;
     for (int i = 0; i < data.size(); i += 16) {
@@ -418,26 +418,26 @@ QString DiffViewerWidget::formatHexDump(const QByteArray &data, qint64 baseOffse
 void DiffViewerWidget::renderBinary() {
     const BinaryDiffInfo &info = m_result.binaryInfo;
     const QString status = info.identical
-                               ? QStringLiteral("Archivos binarios idénticos")
-                               : QStringLiteral("Archivos binarios diferentes");
+                               ? tr("Binary files are identical")
+                               : tr("Binary files differ");
     m_summaryLabel->setText(status);
 
     const QString firstDiff = (info.firstDiffOffset >= 0)
-                                  ? QStringLiteral("0x%1 (%2 bytes)")
+                                  ? tr("0x%1 (%2 bytes)")
                                         .arg(info.firstDiffOffset, 0, 16)
                                         .arg(info.firstDiffOffset)
-                                  : QStringLiteral("Ninguno");
+                                  : tr("None");
 
     m_binarySummaryLabel->setText(
-        QStringLiteral("<b>%1</b><br/>"
-                       "<b>Izquierda:</b> %2 (%3) — SHA-256: <code>%4</code><br/>"
-                       "<b>Derecha:</b> %5 (%6) — SHA-256: <code>%7</code><br/>"
-                       "<b>Primer byte distinto:</b> %8")
+        tr("<b>%1</b><br/>"
+           "<b>Left:</b> %2 (%3) — SHA-256: <code>%4</code><br/>"
+           "<b>Right:</b> %5 (%6) — SHA-256: <code>%7</code><br/>"
+           "<b>First differing byte:</b> %8")
             .arg(status,
-                 m_result.leftExists ? FolderTreeModel::formatFileSize(info.leftSize) : QStringLiteral("no existe"),
+                 m_result.leftExists ? FolderTreeModel::formatFileSize(info.leftSize) : tr("missing"),
                  info.leftModified.isValid() ? info.leftModified.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")) : QStringLiteral("-"),
                  info.leftSha256.isEmpty() ? QStringLiteral("-") : QString::fromLatin1(info.leftSha256),
-                 m_result.rightExists ? FolderTreeModel::formatFileSize(info.rightSize) : QStringLiteral("no existe"),
+                 m_result.rightExists ? FolderTreeModel::formatFileSize(info.rightSize) : tr("missing"),
                  info.rightModified.isValid() ? info.rightModified.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")) : QStringLiteral("-"),
                  info.rightSha256.isEmpty() ? QStringLiteral("-") : QString::fromLatin1(info.rightSha256),
                  firstDiff));

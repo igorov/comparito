@@ -11,6 +11,34 @@ set(CMAKE_AUTOUIC ON)
 
 find_package(Qt5 5.15 REQUIRED COMPONENTS Core Gui Widgets Concurrent Test)
 
+find_program(QT_LRELEASE_EXECUTABLE
+    NAMES lrelease-qt5 lrelease
+    HINTS /usr/lib/qt5/bin "${Qt5_DIR}/../../../bin"
+)
+if(NOT QT_LRELEASE_EXECUTABLE)
+    message(FATAL_ERROR "Could not find Qt 5 lrelease executable (install qttools5-dev-tools).")
+endif()
+
+set(COMPARITO_ES_TS "${CMAKE_CURRENT_SOURCE_DIR}/translations/comparito_es.ts")
+set(COMPARITO_ES_QM "${CMAKE_CURRENT_BINARY_DIR}/comparito_es.qm")
+add_custom_command(
+    OUTPUT "${COMPARITO_ES_QM}"
+    COMMAND "${QT_LRELEASE_EXECUTABLE}" -silent "${COMPARITO_ES_TS}" -qm "${COMPARITO_ES_QM}"
+    DEPENDS "${COMPARITO_ES_TS}"
+    VERBATIM
+)
+
+set(COMPARITO_I18N_QRC "${CMAKE_CURRENT_BINARY_DIR}/comparito_i18n.qrc")
+file(WRITE "${COMPARITO_I18N_QRC}"
+"<RCC>\n"
+"    <qresource prefix=\"/i18n\">\n"
+"        <file alias=\"comparito_es.qm\">${COMPARITO_ES_QM}</file>\n"
+"    </qresource>\n"
+"</RCC>\n"
+)
+
+add_custom_target(comparito_translations DEPENDS "${COMPARITO_ES_QM}")
+
 add_library(comparito_core STATIC
     src/core/DiffTypes.h
     src/core/DiffEngine.h
@@ -35,6 +63,7 @@ endif()
 
 add_executable(comparito WIN32
     resources/comparito.qrc
+    "${COMPARITO_I18N_QRC}"
     ${COMPARITO_PLATFORM_SOURCES}
     src/main.cpp
     src/models/FolderTreeModel.h
@@ -54,6 +83,7 @@ add_executable(comparito WIN32
 )
 
 target_include_directories(comparito PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+add_dependencies(comparito comparito_translations)
 target_link_libraries(comparito PRIVATE comparito_core Qt5::Gui Qt5::Widgets Qt5::Concurrent)
 if(MSVC)
     target_compile_options(comparito PRIVATE /W4 /utf-8)

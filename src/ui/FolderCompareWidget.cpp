@@ -49,44 +49,44 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
 
     m_leftEdit = new QLineEdit(this);
     m_leftEdit->setMinimumWidth(80);
-    m_leftEdit->setPlaceholderText(QStringLiteral("Carpeta izquierda..."));
+    m_leftEdit->setPlaceholderText(tr("Left folder..."));
     m_leftEdit->setCompleter(new QCompleter(fsModel, m_leftEdit));
 
     auto *leftBrowseBtn = new QToolButton(this);
     leftBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open-folder")));
-    leftBrowseBtn->setToolTip(QStringLiteral("Seleccionar carpeta izquierda"));
+    leftBrowseBtn->setToolTip(tr("Select left folder"));
 
     auto *swapBtn = new QToolButton(this);
     swapBtn->setIcon(QIcon::fromTheme(QStringLiteral("object-flip-horizontal"),
                                         QIcon::fromTheme(QStringLiteral("view-refresh"))));
     swapBtn->setText(QStringLiteral("⇄"));
-    swapBtn->setToolTip(QStringLiteral("Intercambiar carpetas"));
+    swapBtn->setToolTip(tr("Swap folders"));
 
     m_rightEdit = new QLineEdit(this);
     m_rightEdit->setMinimumWidth(80);
-    m_rightEdit->setPlaceholderText(QStringLiteral("Carpeta derecha..."));
+    m_rightEdit->setPlaceholderText(tr("Right folder..."));
     m_rightEdit->setCompleter(new QCompleter(fsModel, m_rightEdit));
 
     auto *rightBrowseBtn = new QToolButton(this);
     rightBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open-folder")));
-    rightBrowseBtn->setToolTip(QStringLiteral("Seleccionar carpeta derecha"));
+    rightBrowseBtn->setToolTip(tr("Select right folder"));
 
     m_modeCombo = new QComboBox(this);
-    m_modeCombo->addItem(QStringLiteral("Byte a byte"));
-    m_modeCombo->addItem(QStringLiteral("Tamaño + fecha"));
+    m_modeCombo->addItem(tr("Byte-by-byte"));
+    m_modeCombo->addItem(tr("Size + date"));
     m_modeCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_modeCombo->setMinimumContentsLength(12);
-    m_modeCombo->setToolTip(QStringLiteral("Criterio de comparación de archivos (Byte a byte / Rápido: tamaño + fecha)"));
+    m_modeCombo->setToolTip(tr("File comparison criterion (Byte-by-byte / Fast: size + date)"));
 
     m_compareBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("view-refresh")),
-                                   QStringLiteral("Comparar"), this);
+                                   tr("Compare"), this);
     m_compareBtn->setDefault(true);
 
-    pathLayout->addWidget(new QLabel(QStringLiteral("Izquierda:"), this));
+    pathLayout->addWidget(new QLabel(tr("Left:"), this));
     pathLayout->addWidget(m_leftEdit, 1);
     pathLayout->addWidget(leftBrowseBtn);
     pathLayout->addWidget(swapBtn);
-    pathLayout->addWidget(new QLabel(QStringLiteral("Derecha:"), this));
+    pathLayout->addWidget(new QLabel(tr("Right:"), this));
     pathLayout->addWidget(m_rightEdit, 1);
     pathLayout->addWidget(rightBrowseBtn);
     pathLayout->addWidget(m_modeCombo);
@@ -104,14 +104,14 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
         return btn;
     };
 
-    m_filterModifiedBtn = makeFilterBtn(QStringLiteral("Modificados (0)"), true);
-    m_filterLeftOnlyBtn = makeFilterBtn(QStringLiteral("Solo Izq. (0)"), true);
-    m_filterRightOnlyBtn = makeFilterBtn(QStringLiteral("Solo Der. (0)"), true);
-    m_filterIdenticalBtn = makeFilterBtn(QStringLiteral("Iguales (0)"), false);
+    m_filterModifiedBtn = makeFilterBtn(tr("Modified (0)"), true);
+    m_filterLeftOnlyBtn = makeFilterBtn(tr("Left only (0)"), true);
+    m_filterRightOnlyBtn = makeFilterBtn(tr("Right only (0)"), true);
+    m_filterIdenticalBtn = makeFilterBtn(tr("Identical (0)"), false);
 
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setMinimumWidth(100);
-    m_searchEdit->setPlaceholderText(QStringLiteral("Filtrar... (Ctrl+F)"));
+    m_searchEdit->setPlaceholderText(tr("Filter... (Ctrl+F)"));
     m_searchEdit->setClearButtonEnabled(true);
 
     m_ignoreEdit = new QLineEdit(this);
@@ -123,7 +123,7 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
         QStringLiteral(".git, build, target, node_modules, __pycache__")).toString();
     m_ignoreEdit->setText(savedIgnore);
     m_ignoreEdit->setMaximumWidth(200);
-    m_ignoreEdit->setToolTip(QStringLiteral("Patrones glob separados por comas que se ignoran al comparar"));
+    m_ignoreEdit->setToolTip(tr("Comma-separated glob patterns to ignore while comparing"));
 
     filterLayout->addWidget(m_filterModifiedBtn);
     filterLayout->addWidget(m_filterLeftOnlyBtn);
@@ -131,7 +131,7 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     filterLayout->addWidget(m_filterIdenticalBtn);
     filterLayout->addSpacing(8);
     filterLayout->addWidget(m_searchEdit, 1);
-    filterLayout->addWidget(new QLabel(QStringLiteral("Ignorar:"), this));
+    filterLayout->addWidget(new QLabel(tr("Ignore:"), this));
     filterLayout->addWidget(m_ignoreEdit);
     mainLayout->addLayout(filterLayout);
 
@@ -141,7 +141,7 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     m_progressBar->setRange(0, 0);
     m_progressBar->setVisible(false);
     m_progressBar->setMaximumHeight(14);
-    m_statusLabel = new QLabel(QStringLiteral("Elige dos carpetas para iniciar la comparación."), this);
+    m_statusLabel = new QLabel(tr("Choose two folders to start comparing."), this);
     m_statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_statusLabel->setMinimumWidth(0);
     progressLayout->addWidget(m_progressBar, 1);
@@ -164,7 +164,7 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     auto *leftLayout = new QVBoxLayout(leftContainer);
     leftLayout->setContentsMargins(0, 0, 0, 0);
     leftLayout->setSpacing(2);
-    m_leftPaneHeader = new QLabel(QStringLiteral("Carpeta izquierda"), leftContainer);
+    m_leftPaneHeader = new QLabel(tr("Left folder"), leftContainer);
     m_leftPaneHeader->setContentsMargins(6, 2, 6, 2);
     m_leftPaneHeader->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_leftPaneHeader->setMinimumWidth(0);
@@ -192,7 +192,7 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     auto *rightLayout = new QVBoxLayout(rightContainer);
     rightLayout->setContentsMargins(0, 0, 0, 0);
     rightLayout->setSpacing(2);
-    m_rightPaneHeader = new QLabel(QStringLiteral("Carpeta derecha"), rightContainer);
+    m_rightPaneHeader = new QLabel(tr("Right folder"), rightContainer);
     m_rightPaneHeader->setContentsMargins(6, 2, 6, 2);
     m_rightPaneHeader->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_rightPaneHeader->setMinimumWidth(0);
@@ -320,9 +320,9 @@ void FolderCompareWidget::configureTreeColumns() {
 void FolderCompareWidget::updatePaneHeaders() {
     const QString left = leftRoot();
     const QString right = rightRoot();
-    m_leftPaneHeader->setText(left.isEmpty() ? QStringLiteral("Carpeta izquierda") : left);
+    m_leftPaneHeader->setText(left.isEmpty() ? tr("Left folder") : left);
     m_leftPaneHeader->setToolTip(left);
-    m_rightPaneHeader->setText(right.isEmpty() ? QStringLiteral("Carpeta derecha") : right);
+    m_rightPaneHeader->setText(right.isEmpty() ? tr("Right folder") : right);
     m_rightPaneHeader->setToolTip(right);
 }
 
@@ -358,7 +358,7 @@ void FolderCompareWidget::navigatePreviousDiff() {
 
 void FolderCompareWidget::browseLeftFolder() {
     const QString startDir = m_leftEdit->text().isEmpty() ? QDir::homePath() : m_leftEdit->text();
-    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("Seleccionar carpeta izquierda"), startDir);
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("Select left folder"), startDir);
     if (!dir.isEmpty()) {
         m_leftEdit->setText(dir);
         updatePaneHeaders();
@@ -367,7 +367,7 @@ void FolderCompareWidget::browseLeftFolder() {
 
 void FolderCompareWidget::browseRightFolder() {
     const QString startDir = m_rightEdit->text().isEmpty() ? QDir::homePath() : m_rightEdit->text();
-    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("Seleccionar carpeta derecha"), startDir);
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("Select right folder"), startDir);
     if (!dir.isEmpty()) {
         m_rightEdit->setText(dir);
         updatePaneHeaders();
@@ -412,10 +412,10 @@ void FolderCompareWidget::setBusy(bool busy) {
     m_isBusy = busy;
     m_progressBar->setVisible(busy);
     if (busy) {
-        m_compareBtn->setText(QStringLiteral("Cancelar"));
+        m_compareBtn->setText(tr("Cancel"));
         m_compareBtn->setIcon(QIcon::fromTheme(QStringLiteral("process-stop")));
     } else {
-        m_compareBtn->setText(QStringLiteral("Comparar"));
+        m_compareBtn->setText(tr("Compare"));
         m_compareBtn->setIcon(QIcon::fromTheme(QStringLiteral("view-refresh")));
     }
 }
@@ -430,7 +430,7 @@ void FolderCompareWidget::startComparison() {
 
     if (left.isEmpty() || right.isEmpty()) {
         QMessageBox::information(this, QStringLiteral("Comparito"),
-                                 QStringLiteral("Selecciona ambas carpetas antes de comparar."));
+                                 tr("Select both folders before comparing."));
         return;
     }
 
@@ -441,10 +441,10 @@ void FolderCompareWidget::startComparison() {
     settings.setValue(QStringLiteral("folder/lastRight"), right);
     settings.setValue(QStringLiteral("folder/ignorePatterns"), m_ignoreEdit->text().trimmed());
 
-    m_diffViewer->clearView(QStringLiteral("Escaneando carpetas..."));
+    m_diffViewer->clearView(tr("Scanning folders..."));
     m_model->clear();
     setBusy(true);
-    m_statusLabel->setText(QStringLiteral("Escaneando..."));
+    m_statusLabel->setText(tr("Scanning..."));
 
     const FolderCompareOptions options = buildOptions();
 
@@ -471,7 +471,7 @@ void FolderCompareWidget::cancelComparison() {
 }
 
 void FolderCompareWidget::onScanProgress(int scanned, const QString &relativePath) {
-    m_statusLabel->setText(QStringLiteral("Analizados %1 elementos — %2").arg(scanned).arg(relativePath));
+    m_statusLabel->setText(tr("Scanned %1 items — %2").arg(scanned).arg(relativePath));
 }
 
 void FolderCompareWidget::onComparisonFinished() {
@@ -488,7 +488,7 @@ void FolderCompareWidget::onComparisonFinished() {
     if (!m_pendingResult.errorMessage.isEmpty()) {
         m_statusLabel->setText(m_pendingResult.errorMessage);
         m_diffViewer->clearView(m_pendingResult.errorMessage);
-        QMessageBox::warning(this, QStringLiteral("Error al comparar carpetas"), m_pendingResult.errorMessage);
+        QMessageBox::warning(this, tr("Error comparing folders"), m_pendingResult.errorMessage);
         return;
     }
 
@@ -504,10 +504,10 @@ void FolderCompareWidget::onComparisonFinished() {
     FolderEntry *root = m_model->rootEntry();
     if (root) {
         const QString summary = m_pendingResult.cancelled
-                                    ? QStringLiteral("Comparación cancelada (resultados parciales): %1 diferentes, %2 iguales")
+                                    ? tr("Comparison cancelled (partial results): %1 different, %2 identical")
                                           .arg(root->totalDiffCount())
                                           .arg(root->identicalCount)
-                                    : QStringLiteral("Listo: %1 modificados, %2 solo izq., %3 solo der., %4 iguales")
+                                    : tr("Ready: %1 modified, %2 left only, %3 right only, %4 identical")
                                           .arg(root->modifiedCount)
                                           .arg(root->leftOnlyCount)
                                           .arg(root->rightOnlyCount)
@@ -516,22 +516,22 @@ void FolderCompareWidget::onComparisonFinished() {
         emit statusMessageRequested(summary);
     }
 
-    m_diffViewer->clearView(QStringLiteral("Haz clic en un archivo de cualquiera de los dos paneles para ver qué cambió."));
+    m_diffViewer->clearView(tr("Click a file in either pane to see what changed."));
 }
 
 void FolderCompareWidget::updateFilterBadges() {
     FolderEntry *root = m_model->rootEntry();
     if (!root) {
-        m_filterModifiedBtn->setText(QStringLiteral("Modificados (0)"));
-        m_filterLeftOnlyBtn->setText(QStringLiteral("Solo Izq. (0)"));
-        m_filterRightOnlyBtn->setText(QStringLiteral("Solo Der. (0)"));
-        m_filterIdenticalBtn->setText(QStringLiteral("Iguales (0)"));
+        m_filterModifiedBtn->setText(tr("Modified (0)"));
+        m_filterLeftOnlyBtn->setText(tr("Left only (0)"));
+        m_filterRightOnlyBtn->setText(tr("Right only (0)"));
+        m_filterIdenticalBtn->setText(tr("Identical (0)"));
         return;
     }
-    m_filterModifiedBtn->setText(QStringLiteral("Modificados (%1)").arg(root->modifiedCount));
-    m_filterLeftOnlyBtn->setText(QStringLiteral("Solo Izq. (%1)").arg(root->leftOnlyCount));
-    m_filterRightOnlyBtn->setText(QStringLiteral("Solo Der. (%1)").arg(root->rightOnlyCount));
-    m_filterIdenticalBtn->setText(QStringLiteral("Iguales (%1)").arg(root->identicalCount));
+    m_filterModifiedBtn->setText(tr("Modified (%1)").arg(root->modifiedCount));
+    m_filterLeftOnlyBtn->setText(tr("Left only (%1)").arg(root->leftOnlyCount));
+    m_filterRightOnlyBtn->setText(tr("Right only (%1)").arg(root->rightOnlyCount));
+    m_filterIdenticalBtn->setText(tr("Identical (%1)").arg(root->identicalCount));
 }
 
 void FolderCompareWidget::syncVerticalScroll(int value) {
@@ -582,7 +582,7 @@ void FolderCompareWidget::showEntryDetail(FolderEntry *entry) {
     }
     if (entry->kind == EntryKind::Directory) {
         m_diffViewer->clearView(
-            QStringLiteral("Carpeta: %1\n%2 modificados, %3 solo izquierda, %4 solo derecha, %5 iguales")
+            tr("Folder: %1\n%2 modified, %3 left only, %4 right only, %5 identical")
                 .arg(entry->relativePath)
                 .arg(entry->modifiedCount)
                 .arg(entry->leftOnlyCount)
@@ -592,7 +592,7 @@ void FolderCompareWidget::showEntryDetail(FolderEntry *entry) {
     }
     if (entry->status == CompareStatus::TypeMismatch) {
         m_diffViewer->clearView(
-            QStringLiteral("Conflicto de tipo en '%1': un lado es archivo y el otro es carpeta o enlace.")
+            tr("Type conflict at '%1': one side is a file and the other is a folder or symlink.")
                 .arg(entry->relativePath));
         return;
     }
@@ -647,28 +647,28 @@ void FolderCompareWidget::copyFileSide(FolderEntry *entry, bool leftToRight) {
 
     const bool overwriting = QFile::exists(dstPath);
     const QString question = overwriting
-                                 ? QStringLiteral("¿Sobrescribir '%1' con la versión del otro lado?").arg(dstPath)
-                                 : QStringLiteral("¿Copiar '%1' hacia '%2'?").arg(srcPath, dstPath);
+                                 ? tr("Overwrite '%1' with the version from the other side?").arg(dstPath)
+                                 : tr("Copy '%1' to '%2'?").arg(srcPath, dstPath);
 
-    if (QMessageBox::question(this, QStringLiteral("Confirmar copia"), question) != QMessageBox::Yes) {
+    if (QMessageBox::question(this, tr("Confirm copy"), question) != QMessageBox::Yes) {
         return;
     }
 
     QFileInfo dstFi(dstPath);
     QDir().mkpath(dstFi.absolutePath());
     if (overwriting && !QFile::remove(dstPath)) {
-        QMessageBox::warning(this, QStringLiteral("Error"),
-                             QStringLiteral("No se pudo reemplazar el archivo destino:\n%1").arg(dstPath));
+        QMessageBox::warning(this, tr("Error"),
+                             tr("Could not replace destination file:\n%1").arg(dstPath));
         return;
     }
 
     if (!QFile::copy(srcPath, dstPath)) {
-        QMessageBox::warning(this, QStringLiteral("Error"),
-                             QStringLiteral("No se pudo copiar '%1' a '%2'.").arg(srcPath, dstPath));
+        QMessageBox::warning(this, tr("Error"),
+                             tr("Could not copy '%1' to '%2'.").arg(srcPath, dstPath));
         return;
     }
 
-    emit statusMessageRequested(QStringLiteral("Copiado: %1").arg(entry->relativePath));
+    emit statusMessageRequested(tr("Copied: %1").arg(entry->relativePath));
     startComparison();
 }
 
@@ -693,7 +693,7 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
 
     if (entry->kind == EntryKind::File) {
         auto *openTabAct = menu.addAction(QIcon::fromTheme(QStringLiteral("tab-new")),
-                                          QStringLiteral("Abrir diff en pestaña nueva"));
+                                          tr("Open diff in new tab"));
         connect(openTabAct, &QAction::triggered, this, [this, entry]() {
             emit openFileInNewTabRequested(entry->leftPath, entry->rightPath, entry->name);
         });
@@ -702,14 +702,14 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
 
         if (entry->leftExists && entry->status != CompareStatus::Identical) {
             auto *copyR = menu.addAction(QIcon::fromTheme(QStringLiteral("go-next")),
-                                         QStringLiteral("Copiar Izquierda → Derecha"));
+                                         tr("Copy Left → Right"));
             connect(copyR, &QAction::triggered, this, [this, entry]() {
                 copyFileSide(entry, true);
             });
         }
         if (entry->rightExists && entry->status != CompareStatus::Identical) {
             auto *copyL = menu.addAction(QIcon::fromTheme(QStringLiteral("go-previous")),
-                                         QStringLiteral("Copiar Derecha → Izquierda"));
+                                         tr("Copy Right → Left"));
             connect(copyL, &QAction::triggered, this, [this, entry]() {
                 copyFileSide(entry, false);
             });
@@ -719,7 +719,7 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
 
     if (entry->leftExists) {
         auto *openLeft = menu.addAction(QIcon::fromTheme(QStringLiteral("document-open")),
-                                        QStringLiteral("Abrir carpeta izquierda en gestor"));
+                                        tr("Open left folder in file manager"));
         connect(openLeft, &QAction::triggered, this, [entry]() {
             const QString dir = entry->kind == EntryKind::Directory
                                     ? entry->leftPath
@@ -729,7 +729,7 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
     }
     if (entry->rightExists) {
         auto *openRight = menu.addAction(QIcon::fromTheme(QStringLiteral("document-open")),
-                                         QStringLiteral("Abrir carpeta derecha en gestor"));
+                                         tr("Open right folder in file manager"));
         connect(openRight, &QAction::triggered, this, [entry]() {
             const QString dir = entry->kind == EntryKind::Directory
                                     ? entry->rightPath
@@ -739,7 +739,7 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
     }
 
     auto *copyRelAct = menu.addAction(QIcon::fromTheme(QStringLiteral("edit-copy")),
-                                      QStringLiteral("Copiar ruta relativa"));
+                                      tr("Copy relative path"));
     connect(copyRelAct, &QAction::triggered, this, [entry]() {
         QApplication::clipboard()->setText(entry->relativePath);
     });

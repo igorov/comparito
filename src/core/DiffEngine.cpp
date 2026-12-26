@@ -1,5 +1,6 @@
 #include "core/DiffEngine.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
@@ -195,7 +196,8 @@ bool readFileForDiff(const QString &path,
                      QString &errorOut) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
-        errorOut = QStringLiteral("No se pudo abrir '%1': %2").arg(path, file.errorString());
+        errorOut = QCoreApplication::translate("DiffEngine", "Could not open '%1': %2")
+                       .arg(path, file.errorString());
         return false;
     }
     const QByteArray sample = file.peek(8192);
@@ -212,7 +214,8 @@ QByteArray computeSha256(const QString &path, qint64 *sizeOut = nullptr, QString
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         if (errorOut) {
-            *errorOut = QStringLiteral("No se pudo abrir '%1': %2").arg(path, file.errorString());
+            *errorOut = QCoreApplication::translate("DiffEngine", "Could not open '%1': %2")
+                            .arg(path, file.errorString());
         }
         return {};
     }
@@ -222,7 +225,8 @@ QByteArray computeSha256(const QString &path, qint64 *sizeOut = nullptr, QString
     QCryptographicHash hash(QCryptographicHash::Sha256);
     if (!hash.addData(&file)) {
         if (errorOut) {
-            *errorOut = QStringLiteral("Error al leer '%1' para calcular SHA-256").arg(path);
+            *errorOut = QCoreApplication::translate("DiffEngine", "Failed to read '%1' to compute SHA-256")
+                            .arg(path);
         }
         return {};
     }
@@ -473,7 +477,7 @@ BinaryDiffInfo DiffEngine::compareBinaryFiles(const QString &leftPath,
     QFile fRight(rightPath);
     if (!fLeft.open(QIODevice::ReadOnly) || !fRight.open(QIODevice::ReadOnly)) {
         if (errorOut) {
-            *errorOut = QStringLiteral("No se pudieron abrir los archivos binarios para comparar.");
+            *errorOut = QCoreApplication::translate("DiffEngine", "Could not open binary files for comparison.");
         }
         return info;
     }
@@ -527,7 +531,7 @@ FileDiffResult DiffEngine::compareFiles(const QString &leftPath,
     result.rightExists = !rightPath.isEmpty() && rightFi.exists() && rightFi.isFile();
 
     if (!result.leftExists && !result.rightExists) {
-        result.errorMessage = QStringLiteral("Ninguno de los dos archivos existe.");
+        result.errorMessage = QCoreApplication::translate("DiffEngine", "Neither file exists.");
         return result;
     }
 
@@ -581,7 +585,7 @@ QString DiffEngine::formatUnifiedDiff(const FileDiffResult &result,
                                       const QString &rightLabel,
                                       int contextLines) {
     if (result.isBinary) {
-        return QStringLiteral("Archivos binarios diferentes (offset 0x%1)")
+        return QCoreApplication::translate("DiffEngine", "Binary files differ (offset 0x%1)")
             .arg(result.binaryInfo.firstDiffOffset, 0, 16);
     }
 
@@ -590,7 +594,7 @@ QString DiffEngine::formatUnifiedDiff(const FileDiffResult &result,
     out += QStringLiteral("+++ %1\n").arg(rightLabel.isEmpty() ? result.rightPath : rightLabel);
 
     if (result.hunks.isEmpty()) {
-        out += QStringLiteral("(Sin diferencias)\n");
+        out += QCoreApplication::translate("DiffEngine", "(No differences)\n");
         return out;
     }
 

@@ -39,7 +39,8 @@ jobs:
             git \
             lintian \
             ninja-build \
-            qtbase5-dev
+            qtbase5-dev \
+            qttools5-dev-tools
 
       - name: Checkout del código
         uses: actions/checkout@v4

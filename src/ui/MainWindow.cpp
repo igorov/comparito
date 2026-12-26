@@ -5,6 +5,7 @@
 #include "ui/FolderCompareWidget.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QIcon>
@@ -38,11 +39,11 @@ MainWindow::MainWindow(QWidget *parent)
     const int folderIdx = m_tabs->addTab(
         m_folderWidget,
         QIcon::fromTheme(QStringLiteral("folder")),
-        QStringLiteral("Carpetas"));
+        tr("Folders"));
     const int fileIdx = m_tabs->addTab(
         m_fileWidget,
         QIcon::fromTheme(QStringLiteral("text-x-generic")),
-        QStringLiteral("Archivos"));
+        tr("Files"));
 
     // Las dos pestañas principales no se cierran
     m_tabs->tabBar()->setTabButton(folderIdx, QTabBar::RightSide, nullptr);
@@ -51,7 +52,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->tabBar()->setTabButton(fileIdx, QTabBar::LeftSide, nullptr);
 
     setCentralWidget(m_tabs);
-    statusBar()->showMessage(QStringLiteral("Listo"));
+    statusBar()->showMessage(tr("Ready"));
 
     connect(m_tabs, &QTabWidget::tabCloseRequested, this, &MainWindow::onCloseTab);
     connect(m_folderWidget, &FolderCompareWidget::openFileInNewTabRequested,
@@ -66,17 +67,17 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow() = default;
 
 void MainWindow::setupMenusAndShortcuts() {
-    QMenu *fileMenu = menuBar()->addMenu(QStringLiteral("&Archivo"));
+    QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
 
     auto *folderTabAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("folder")),
-                                             QStringLiteral("Comparar &carpetas"));
+                                             tr("Compare &folders"));
     folderTabAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+1")));
     connect(folderTabAct, &QAction::triggered, this, [this]() {
         m_tabs->setCurrentWidget(m_folderWidget);
     });
 
     auto *fileTabAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("text-x-generic")),
-                                           QStringLiteral("Comparar &archivos"));
+                                           tr("Compare f&iles"));
     fileTabAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+2")));
     connect(fileTabAct, &QAction::triggered, this, [this]() {
         m_tabs->setCurrentWidget(m_fileWidget);
@@ -85,12 +86,12 @@ void MainWindow::setupMenusAndShortcuts() {
     fileMenu->addSeparator();
 
     auto *refreshAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("view-refresh")),
-                                           QStringLiteral("&Recargar comparación"));
+                                           tr("&Reload comparison"));
     refreshAct->setShortcut(QKeySequence::Refresh);
     connect(refreshAct, &QAction::triggered, this, &MainWindow::onRefreshCurrent);
 
     auto *closeTabAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("tab-close")),
-                                            QStringLiteral("&Cerrar pestaña"));
+                                            tr("&Close tab"));
     closeTabAct->setShortcut(QKeySequence::Close);
     connect(closeTabAct, &QAction::triggered, this, [this]() {
         onCloseTab(m_tabs->currentIndex());
@@ -98,33 +99,56 @@ void MainWindow::setupMenusAndShortcuts() {
 
     fileMenu->addSeparator();
 
+    QMenu *langMenu = fileMenu->addMenu(tr("&Language"));
+    auto *langGroup = new QActionGroup(this);
+    langGroup->setExclusive(true);
+
+    QSettings settings;
+    const QString currentLang = settings.value(QStringLiteral("ui/language"), QStringLiteral("system")).toString();
+
+    auto addLangAction = [this, langMenu, langGroup, &currentLang](const QString &label, const QString &code) {
+        QAction *act = langMenu->addAction(label);
+        act->setCheckable(true);
+        act->setChecked(currentLang == code);
+        langGroup->addAction(act);
+        connect(act, &QAction::triggered, this, [this, code]() {
+            onSelectLanguage(code);
+        });
+    };
+
+    addLangAction(tr("System default"), QStringLiteral("system"));
+    addLangAction(QStringLiteral("English"), QStringLiteral("en"));
+    addLangAction(QStringLiteral("Español"), QStringLiteral("es"));
+
+    fileMenu->addSeparator();
+
     auto *quitAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("application-exit")),
-                                        QStringLiteral("&Salir"));
+                                        tr("&Quit"));
     quitAct->setShortcut(QKeySequence::Quit);
     connect(quitAct, &QAction::triggered, this, &QWidget::close);
 
-    QMenu *navMenu = menuBar()->addMenu(QStringLiteral("&Navegar"));
+    QMenu *navMenu = menuBar()->addMenu(tr("&Navigate"));
 
     auto *nextDiffAct = navMenu->addAction(QIcon::fromTheme(QStringLiteral("go-down")),
-                                           QStringLiteral("&Siguiente diferencia"));
+                                           tr("&Next difference"));
     nextDiffAct->setShortcut(QKeySequence(Qt::Key_F7));
     connect(nextDiffAct, &QAction::triggered, this, &MainWindow::onNextDiff);
 
     auto *prevDiffAct = navMenu->addAction(QIcon::fromTheme(QStringLiteral("go-up")),
-                                           QStringLiteral("Diferencia &anterior"));
+                                           tr("&Previous difference"));
     prevDiffAct->setShortcut(QKeySequence(QStringLiteral("Shift+F7")));
     connect(prevDiffAct, &QAction::triggered, this, &MainWindow::onPrevDiff);
 
     navMenu->addSeparator();
 
     auto *filterAct = navMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-find")),
-                                         QStringLiteral("&Filtrar árbol..."));
+                                         tr("&Filter tree..."));
     filterAct->setShortcut(QKeySequence::Find);
     connect(filterAct, &QAction::triggered, this, &MainWindow::onFocusFilter);
 
-    QMenu *helpMenu = menuBar()->addMenu(QStringLiteral("A&yuda"));
+    QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
     auto *aboutAct = helpMenu->addAction(QIcon::fromTheme(QStringLiteral("help-about")),
-                                         QStringLiteral("Acerca de &Comparito"));
+                                         tr("About &Comparito"));
     connect(aboutAct, &QAction::triggered, this, &MainWindow::onShowAbout);
 }
 
@@ -196,19 +220,32 @@ void MainWindow::onFocusFilter() {
     m_folderWidget->focusSearch();
 }
 
+void MainWindow::onSelectLanguage(const QString &code) {
+    QSettings settings;
+    const QString prev = settings.value(QStringLiteral("ui/language"), QStringLiteral("system")).toString();
+    if (prev == code) {
+        return;
+    }
+    settings.setValue(QStringLiteral("ui/language"), code);
+    QMessageBox::information(
+        this,
+        tr("Language changed"),
+        tr("Please restart Comparito to apply the selected language."));
+}
+
 void MainWindow::onShowAbout() {
     QMessageBox::about(
         this,
-        QStringLiteral("Acerca de Comparito"),
-        QStringLiteral("<h3>Comparito %1</h3>"
-                       "<p>Aplicación nativa de escritorio para comparación de archivos y carpetas "
-                       "en <b>C++20 + Qt 5.15 Widgets</b> (KDE Plasma 5 / Breeze).</p>"
-                       "<p>Incluye motor de diferencias Myers con resaltado intra-línea, "
-                       "comparación binaria con SHA-256 y exploración recursiva en segundo plano.</p>"
-                       "<p><b>Autor:</b> <a href=\"https://github.com/igorov\">Igorov</a><br/>"
-                       "<b>Página oficial:</b> "
-                       "<a href=\"https://igorov.github.io/comparito/\">https://igorov.github.io/comparito/</a><br/>"
-                       "<b>Licencia:</b> GNU AGPL-3.0</p>")
+        tr("About Comparito"),
+        tr("<h3>Comparito %1</h3>"
+           "<p>Native desktop application for comparing files and folders "
+           "in <b>C++20 + Qt 5.15 Widgets</b> (KDE Plasma 5 / Breeze).</p>"
+           "<p>Includes a Myers diff engine with intra-line highlighting, "
+           "SHA-256 binary comparison, and asynchronous recursive scanning.</p>"
+           "<p><b>Author:</b> <a href=\"https://github.com/igorov\">Igorov</a><br/>"
+           "<b>Website:</b> "
+           "<a href=\"https://igorov.github.io/comparito/\">https://igorov.github.io/comparito/</a><br/>"
+           "<b>License:</b> GNU AGPL-3.0</p>")
             .arg(QApplication::applicationVersion()));
 }
 

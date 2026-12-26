@@ -30,6 +30,7 @@ private slots:
     void onPrevDiff();
     void onFocusFilter();
     void onShowAbout();
+    void onSelectLanguage(const QString &code);
 
 private:
     void setupMenusAndShortcuts();
