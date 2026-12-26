@@ -4,7 +4,7 @@
 
 Native desktop application for comparing files and folders side by side, built with **C++20** and **Qt 5.15 Widgets** (with clean **KDE Plasma 5 / Breeze** integration on Linux, universal **AppImage**, and portable **Windows x64** builds).
 
-- **Website & downloads:** https://igorov.github.io/comparito/en/
+- **Website & downloads:** https://igorov.github.io/comparito/
 - **Latest release (`.deb`, `AppImage`, Windows `.exe`):** [GitHub Releases](https://github.com/igorov/comparito/releases/latest)
 - **Author:** [Igorov](https://github.com/igorov)
 
