@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QFileInfo>
+#include <QIcon>
 
 int main(int argc, char *argv[]) {
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
@@ -12,6 +13,9 @@ int main(int argc, char *argv[]) {
     QApplication::setApplicationName(QStringLiteral("comparito"));
     QApplication::setOrganizationName(QStringLiteral("comparito"));
     QApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("comparito"));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("comparito"),
+                                       QIcon(QStringLiteral(":/icons/comparito.svg"))));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(

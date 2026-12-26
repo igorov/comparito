@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.igorov.comparito</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+
+  <name>Comparito</name>
+  <summary>Compare files and folders side by side</summary>
+  <summary xml:lang="es">Compara archivos y carpetas lado a lado</summary>
+
+  <description>
+    <p>
+      Comparito is a native desktop utility built with C++20 and Qt 5 Widgets
+      for comparing text files, binary files, and directory trees with clean
+      integration into KDE Plasma.
+    </p>
+    <p xml:lang="es">
+      Comparito es una aplicación nativa de escritorio escrita en C++20 y Qt 5
+      Widgets para comparar archivos de texto, binarios y árboles de carpetas
+      con integración nativa en KDE Plasma.
+    </p>
+    <ul>
+      <li>Myers line-by-line diff engine with intra-line character highlighting</li>
+      <li xml:lang="es">Motor de diferencias Myers línea a línea con resaltado intra-línea</li>
+      <li>Asynchronous recursive folder comparison with status filtering</li>
+      <li xml:lang="es">Comparación recursiva asíncrona de carpetas con filtrado por estado</li>
+      <li>Binary file verification using SHA-256 checksums</li>
+      <li xml:lang="es">Verificación de archivos binarios mediante sumas SHA-256</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">comparito.desktop</launchable>
+
+  <url type="homepage">https://github.com/igorov/comparito</url>
+  <url type="bugtracker">https://github.com/igorov/comparito/issues</url>
+  <url type="vcs-browser">https://github.com/igorov/comparito</url>
+
+  <developer_name>Ernesto Igor Laura Mamani</developer_name>
+
+  <provides>
+    <binary>comparito</binary>
+  </provides>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.0" date="2026-12-26">
+      <description>
+        <p>Initial public release of Comparito with file and folder comparison.</p>
+        <p xml:lang="es">Primera versión pública de Comparito con comparación de archivos y carpetas.</p>
+      </description>
+    </release>
+  </releases>
+</component>

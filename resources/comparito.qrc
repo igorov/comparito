@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="comparito.svg">comparito.svg</file>
+    </qresource>
+</RCC>

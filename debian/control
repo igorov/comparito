@@ -1,0 +1,29 @@
+Source: comparito
+Section: utils
+Priority: optional
+Maintainer: Ernesto Igor Laura Mamani <igorov87@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake (>= 3.20),
+ ninja-build,
+ qtbase5-dev (>= 5.15)
+Standards-Version: 4.6.2
+Homepage: https://github.com/igorov/comparito
+Vcs-Browser: https://github.com/igorov/comparito
+Vcs-Git: https://github.com/igorov/comparito.git
+Rules-Requires-Root: no
+
+Package: comparito
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ libqt5svg5
+Description: native desktop file and folder comparison tool
+ Comparito is a native graphical desktop utility written in C++20 and Qt 5
+ Widgets for comparing files and directory trees side by side, designed for
+ clean integration with KDE Plasma and X11 desktop sessions.
+ .
+ Features include a Myers line-by-line diff engine with intra-line character
+ highlighting, asynchronous recursive folder comparison with status filtering,
+ and SHA-256 verification for binary files.

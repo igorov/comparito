@@ -25,6 +25,7 @@ target_link_libraries(comparito_core PUBLIC Qt5::Core)
 target_compile_options(comparito_core PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(comparito
+    resources/comparito.qrc
     src/main.cpp
     src/models/FolderTreeModel.h
     src/models/FolderTreeModel.cpp
@@ -56,3 +57,21 @@ if(BUILD_TESTING)
     target_compile_options(comparito_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME comparito_tests COMMAND comparito_tests)
 endif()
+
+include(GNUInstallDirs)
+
+install(TARGETS comparito
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(FILES resources/comparito.desktop
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+)
+install(FILES resources/comparito.svg
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+)
+install(FILES resources/io.github.igorov.comparito.metainfo.xml
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo
+)
+install(FILES resources/comparito.1
+    DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
+)
