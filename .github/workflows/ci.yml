@@ -1,0 +1,59 @@
+name: CI & Debian Package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-package:
+    name: Debian 12 (bookworm) — build, test & .deb
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+
+    steps:
+      - name: Instalar dependencias de compilación y empaquetado
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            appstream \
+            build-essential \
+            ca-certificates \
+            cmake \
+            debhelper \
+            desktop-file-utils \
+            devscripts \
+            dpkg-dev \
+            git \
+            lintian \
+            ninja-build \
+            qtbase5-dev
+
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Compilar y ejecutar pruebas unitarias (CMake + Ninja + CTest)
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+      - name: Validar metadatos FreeDesktop y AppStream
+        run: |
+          desktop-file-validate resources/comparito.desktop
+          appstreamcli validate --no-net resources/io.github.igorov.comparito.metainfo.xml
+
+      - name: Construir paquete .deb y auditar con lintian
+        run: |
+          dpkg-buildpackage -us -uc -b
+          lintian -iI --pedantic --suppress-tags initial-upload-closes-no-bugs ../comparito_*.changes
+          mkdir -p dist
+          mv ../comparito_*.deb ../comparito_*.buildinfo ../comparito_*.changes dist/
+
+      - name: Subir artefacto .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparito-debian-bookworm-amd64
+          path: dist/comparito_*_amd64.deb
