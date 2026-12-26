@@ -135,7 +135,7 @@ jobs:
       - name: Compilar y ejecutar pruebas unitarias (CMake + Ninja + CTest)
         shell: bash
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="/D_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-D_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING"
           cmake --build build
           ctest --test-dir build --output-on-failure
 
