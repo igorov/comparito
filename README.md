@@ -4,7 +4,7 @@
 
 Aplicación de escritorio nativa para comparar archivos y carpetas, desarrollada en **C++20** y **Qt 5.15 Widgets** con integración para **KDE Plasma 5** (tema Breeze, iconos del sistema y soporte X11).
 
-- **Página oficial y descarga rápida (`.deb`):** https://igorov.github.io/comparito/
+- **Página oficial y descarga rápida (`.deb`):** https://igorov.github.io/comparito/es/
 - **Última versión publicada:** [GitHub Releases](https://github.com/igorov/comparito/releases)
 
 ## Requisitos
