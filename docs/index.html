@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = localStorage.getItem("color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch {}
+  </script>
+
+  <title>Comparito — Comparador nativo de archivos y carpetas para Linux (Qt 5 / KDE Plasma)</title>
+  <meta name="description" content="Comparito es una aplicación libre de escritorio en C++20 y Qt 5 para comparar archivos y carpetas lado a lado con motor Myers intra-línea, SHA-256 binario e integración nativa con KDE Plasma y Debian.">
+  <link rel="canonical" href="https://igorov.github.io/comparito/">
+  <link rel="icon" type="image/svg+xml" href="assets/comparito.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="Comparito">
+  <meta property="og:title" content="Comparito — Comparador nativo de archivos y carpetas para Linux">
+  <meta property="og:description" content="Compara árboles de carpetas, código fuente con resaltado intra-línea Myers y binarios SHA-256 en C++20 + Qt 5 (KDE Plasma / Debian).">
+  <meta property="og:url" content="https://igorov.github.io/comparito/">
+  <meta property="og:image" content="https://igorov.github.io/comparito/assets/screenshot-folders.png">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Comparito",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux (Debian, Ubuntu, KDE Plasma)",
+    "softwareVersion": "0.1.0",
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "url": "https://igorov.github.io/comparito/",
+    "downloadUrl": "https://github.com/igorov/comparito/releases/download/v0.1.0/comparito_0.1.0-1_amd64.deb",
+    "codeRepository": "https://github.com/igorov/comparito",
+    "author": {
+      "@type": "Person",
+      "name": "Ernesto Igor Laura Mamani"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="#titulo-principal" class="skip-link visually-hidden">Saltar al contenido principal</a>
+    <div class="container header-inner">
+      <a class="brand-link" href="./">
+        <img src="assets/comparito.svg" alt="" width="32" height="32">
+        <span>Comparito</span>
+      </a>
+
+      <div class="nav-group">
+        <nav aria-label="Principal">
+          <ul class="nav-list" role="list">
+            <li><a href="#caracteristicas">Características</a></li>
+            <li><a href="#instalacion">Instalación</a></li>
+            <li><a href="#uso">Cómo usarlo</a></li>
+            <li><a href="#atajos">Atajos</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="https://github.com/igorov/comparito">GitHub</a></li>
+          </ul>
+        </nav>
+
+        <button type="button" id="theme-toggle" class="theme-btn">
+          <span class="state-to-dark">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+            </svg>
+            <span>Oscuro</span>
+            <span class="visually-hidden"> (cambiar esquema de color)</span>
+          </span>
+          <span class="state-to-light">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <span>Claro</span>
+            <span class="visually-hidden"> (cambiar esquema de color)</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div class="hero-brand">
+            <img src="assets/comparito.svg" alt="" width="72" height="72">
+          </div>
+          <div class="badge-row">
+            <span class="pill">Versión v0.1.0</span>
+            <span class="pill">C++20 + Qt 5.15 Widgets</span>
+            <span class="pill">KDE Plasma / Debian</span>
+            <span class="pill">Software Libre AGPL-3.0</span>
+          </div>
+          <h1 id="titulo-principal" tabindex="-1">Compara archivos y carpetas a velocidad nativa en Linux</h1>
+          <p class="hero-lead">
+            Doble árbol sincronizado estilo maestro-detalle, motor de diferencias <strong>Myers</strong> con resaltado intra-línea e inspección binaria <strong>SHA-256</strong>, diseñado para integrarse de forma limpia en <strong>KDE Plasma</strong> y <strong>Debian</strong>.
+          </p>
+
+          <div class="cta-group">
+            <a class="btn btn-primary" href="https://github.com/igorov/comparito/releases/download/v0.1.0/comparito_0.1.0-1_amd64.deb">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Descargar paquete .deb (amd64 · 105 KB)</span>
+            </a>
+            <a class="btn btn-secondary" href="#instalacion">Ver guía de instalación</a>
+            <a class="btn btn-secondary" href="https://github.com/igorov/comparito">Repositorio en GitHub</a>
+          </div>
+
+          <p class="checksum-note">
+            SHA-256 (<code>comparito_0.1.0-1_amd64.deb</code>): <code>7e36dd0c5dd905664978407e2c780404a626cd7b508b9f0d180d3d04143ad4ff</code>
+          </p>
+        </div>
+
+        <figure class="showcase-frame">
+          <img
+            src="assets/screenshot-folders.png"
+            alt="Ventana de Comparito comparando dos carpetas C++ con doble árbol sincronizado en la mitad superior y diferencias línea a línea resaltadas abajo"
+            width="1240"
+            height="760"
+            fetchpriority="high"
+          >
+          <figcaption>
+            Vista Maestro-Detalle de Carpetas en KDE Breeze: árbol doble sincronizado con filtros por estado arriba y diferencias intra-línea del archivo seleccionado abajo.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="caracteristicas" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>Todo lo que necesitas para auditar cambios sin fricción</h2>
+          <p>
+            Construido en C++20 puro sobre Qt 5 Widgets, sin capas web embebidas ni consumo excesivo de memoria.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
+              </svg>
+            </div>
+            <h3>Doble árbol sincronizado</h3>
+            <p>
+              Explora carpetas izquierda y derecha en paralelo con desplazamiento, expansión y selección sincronizados, vista previa inmediata abajo y copia directa <em>Izquierda ↔ Derecha</em> con confirmación.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/>
+              </svg>
+            </div>
+            <h3>Motor Myers intra-línea</h3>
+            <p>
+              Detecta inserciones, eliminaciones y reemplazos resaltando exactamente los caracteres modificados dentro de cada línea, en vista <strong>Lado a lado</strong> o <strong>Unificada</strong> y con opción de ignorar espacios.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+            </div>
+            <h3>Escaneo asíncrono y filtros</h3>
+            <p>
+              Compara árboles grandes en segundo plano (<em>Byte a byte</em> o <em>Tamaño + fecha</em>) con cancelación instantánea, contadores por estado, filtro rápido (<kbd>Ctrl+F</kbd>) y exclusiones glob como <code>.git, build, node_modules</code>.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <path d="M8 8h2v8H8zM14 8h2v8h-2z"/>
+              </svg>
+            </div>
+            <h3>Inspección binaria SHA-256</h3>
+            <p>
+              Cuando un archivo no es texto, Comparito calcula las sumas criptográficas <strong>SHA-256</strong> de ambos lados, localiza el desplazamiento exacto del primer byte distinto y muestra un volcado hexadecimal + ASCII paralelo.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="m7 10 3 2-3 2M12 14h5"/>
+              </svg>
+            </div>
+            <h3>Integración KDE Plasma y CLI</h3>
+            <p>
+              Respeta el tema del sistema Breeze, diálogos nativos, lanzador FreeDesktop, metadatos AppStream para KDE Discover, página de manual <code>man comparito</code> y apertura directa de rutas desde la terminal.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+              </svg>
+            </div>
+            <h3>Empaquetado Debian y AGPL-3.0</h3>
+            <p>
+              Código 100 % libre bajo licencia <strong>GNU AGPL-3.0</strong>, sin telemetría ni conexiones externas, con estructura oficial <code>debian/</code> auditada mediante <code>lintian</code> e integración continua en Debian 12.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="instalacion" class="section section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2>Instalación en Debian, Ubuntu y derivadas</h2>
+          <p>
+            Elige el método que mejor se ajuste a tu entorno. El paquete <code>.deb</code> resuelve automáticamente las librerías de runtime de Qt 5.
+          </p>
+        </div>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Métodos de instalación de Comparito">
+            <button type="button" role="tab" id="tab-deb" aria-selected="true" focusgroupstart>Paquete .deb (Recomendado)</button>
+            <button type="button" role="tab" id="tab-source" aria-selected="false" tabindex="-1">Compilar desde código fuente</button>
+            <button type="button" role="tab" id="tab-local" aria-selected="false" tabindex="-1">Instalación en ~/.local (sin sudo)</button>
+            <button type="button" role="tab" id="tab-builddeb" aria-selected="false" tabindex="-1">Construir tu propio .deb</button>
+          </div>
+
+          <div role="tabpanel" id="panel-deb" aria-labelledby="tab-deb">
+            <div class="tabpanel-card">
+              <p>
+                En <strong>Debian 12 (bookworm)</strong>, Debian testing/sid, Ubuntu 22.04+ o Linux Mint (`amd64`), descarga e instala el paquete oficial de la versión <code>v0.1.0</code>:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-deb">Terminal — Instalar paquete .deb</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-deb" aria-label="Copiar comandos para instalar paquete .deb">
+                    <span class="copy-label">Copiar</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-deb" tabindex="0"><code id="cmd-deb">curl -LO https://github.com/igorov/comparito/releases/download/v0.1.0/comparito_0.1.0-1_amd64.deb
+echo "7e36dd0c5dd905664978407e2c780404a626cd7b508b9f0d180d3d04143ad4ff  comparito_0.1.0-1_amd64.deb" | sha256sum -c -
+sudo apt install ./comparito_0.1.0-1_amd64.deb</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-source" aria-labelledby="tab-source" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                Compila Comparito con <strong>CMake</strong> y <strong>Ninja</strong>, ejecuta la suite de pruebas unitarias y regístralo en el sistema:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-src">Terminal — Compilar, probar e instalar con CMake</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-src" aria-label="Copiar comandos para compilar desde código fuente">
+                    <span class="copy-label">Copiar</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-src" tabindex="0"><code id="cmd-src">sudo apt update
+sudo apt install -y build-essential cmake ninja-build qtbase5-dev git
+git clone https://github.com/igorov/comparito.git
+cd comparito
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+sudo cmake --install build</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-local" aria-labelledby="tab-local" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                Si ya tienes las herramientas de compilación y prefieres instalar Comparito únicamente en tu usuario (<code>~/.local/bin</code> y menú de aplicaciones de KDE Plasma) sin usar <code>sudo</code> para la instalación:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-local">Terminal — Instalación en el perfil del usuario</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-local" aria-label="Copiar comandos para instalación local en ~/.local">
+                    <span class="copy-label">Copiar</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-local" tabindex="0"><code id="cmd-local">cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build build
+cmake --install build
+update-desktop-database ~/.local/share/applications || true</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-builddeb" aria-labelledby="tab-builddeb" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                El repositorio incluye los metadatos oficiales en <code>debian/</code> para empaquetar Comparito en tu propia arquitectura (<code>amd64</code>, <code>arm64</code>, etc.):
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-pkg">Terminal — Generar paquete .deb local</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-pkg" aria-label="Copiar comandos para construir paquete .deb">
+                    <span class="copy-label">Copiar</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-pkg" tabindex="0"><code id="cmd-pkg">sudo apt install -y build-essential cmake ninja-build qtbase5-dev debhelper devscripts lintian
+git clone https://github.com/igorov/comparito.git
+cd comparito
+dpkg-buildpackage -us -uc -b
+sudo apt install ../comparito_0.1.0-1_$(dpkg --print-architecture).deb</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="uso" class="section section-alt section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2>Cómo usar Comparito</h2>
+          <p>
+            Ábrelo desde el lanzador de aplicaciones de tu escritorio (categoría <em>Desarrollo</em>) o invócalo directamente desde la terminal pasando dos carpetas o dos archivos.
+          </p>
+        </div>
+
+        <div class="usage-grid">
+          <div>
+            <ol class="steps-list">
+              <li>
+                <strong>Comparar carpetas completas:</strong>
+                <span>elige las rutas izquierda y derecha (con autocompletado), selecciona el criterio <em>Byte a byte</em> o <em>Tamaño + fecha</em> y pulsa <strong>Comparar</strong>. Haz clic en cualquier archivo para inspeccionar su diff abajo o doble clic para abrirlo en una pestaña dedicada.</span>
+              </li>
+              <li>
+                <strong>Sincronizar cambios puntuales:</strong>
+                <span>abre el menú contextual (clic derecho) sobre un archivo modificado o exclusivo para copiarlo de <em>Izquierda → Derecha</em> o de <em>Derecha → Izquierda</em>, abrir su carpeta en Dolphin o copiar su ruta relativa.</span>
+              </li>
+              <li>
+                <strong>Comparar dos archivos sueltos:</strong>
+                <span>cambia a la pestaña <strong>Archivos</strong> (<kbd>Ctrl+2</kbd>), alterna entre vista <em>Lado a lado</em> o <em>Unificada</em>, activa <em>Ignorar espacios</em> si lo necesitas y salta entre bloques con <kbd>F7</kbd> y <kbd>Shift+F7</kbd>.</span>
+              </li>
+            </ol>
+
+            <div class="code-block">
+              <div class="code-block-header">
+                <span id="lbl-cmd-cli">Ejemplos desde la línea de comandos</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-cli" aria-label="Copiar ejemplos de línea de comandos">
+                  <span class="copy-label">Copiar</span>
+                </button>
+              </div>
+              <pre role="region" aria-labelledby="lbl-cmd-cli" tabindex="0"><code id="cmd-cli"># Abrir la interfaz gráfica
+comparito
+
+# Comparar dos carpetas recursivamente
+comparito ~/proyectos/version-anterior ~/proyectos/version-actual
+
+# Comparar dos archivos directamente
+comparito config.produccion.yml config.staging.yml
+
+# Consultar opciones y manual
+comparito --help
+man comparito</code></pre>
+            </div>
+          </div>
+
+          <figure class="showcase-frame">
+            <img
+              src="assets/screenshot-files.png"
+              alt="Pestaña Archivos de Comparito mostrando dos archivos C++ lado a lado con resaltado exacto de los tramos modificados dentro de cada línea"
+              width="1240"
+              height="660"
+              loading="lazy"
+            >
+            <figcaption>
+              Pestaña dedicada de Archivos: resaltado intra-línea de caracteres añadidos y modificados con contador y navegación por bloques.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="atajos" class="section section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2>Atajos de teclado</h2>
+          <p>
+            Muévete entre pestañas, filtra árboles grandes y recorre diferencias sin soltar el teclado.
+          </p>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="shortcuts-caption" class="table-wrapper">
+          <table class="shortcuts-table">
+            <caption id="shortcuts-caption">Referencia rápida de atajos en Comparito</caption>
+            <thead>
+              <tr>
+                <th scope="col">Acción</th>
+                <th scope="col">Atajo</th>
+                <th scope="col">Contexto</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Ir a Comparar carpetas</th>
+                <td><kbd>Ctrl</kbd> + <kbd>1</kbd></td>
+                <td>Ventana principal</td>
+              </tr>
+              <tr>
+                <th scope="row">Ir a Comparar archivos</th>
+                <td><kbd>Ctrl</kbd> + <kbd>2</kbd></td>
+                <td>Ventana principal</td>
+              </tr>
+              <tr>
+                <th scope="row">Siguiente bloque de diferencias</th>
+                <td><kbd>F7</kbd></td>
+                <td>Visor diff en carpetas, archivos o pestañas abiertas</td>
+              </tr>
+              <tr>
+                <th scope="row">Bloque de diferencias anterior</th>
+                <td><kbd>Shift</kbd> + <kbd>F7</kbd></td>
+                <td>Visor diff en carpetas, archivos o pestañas abiertas</td>
+              </tr>
+              <tr>
+                <th scope="row">Enfocar filtro rápido del árbol</th>
+                <td><kbd>Ctrl</kbd> + <kbd>F</kbd></td>
+                <td>Cambia al árbol de carpetas y selecciona el buscador</td>
+              </tr>
+              <tr>
+                <th scope="row">Recargar comparación actual</th>
+                <td><kbd>F5</kbd></td>
+                <td>Reescanea carpetas o vuelve a calcular el diff activo</td>
+              </tr>
+              <tr>
+                <th scope="row">Cerrar pestaña de archivo</th>
+                <td><kbd>Ctrl</kbd> + <kbd>W</kbd></td>
+                <td>Pestañas adicionales abiertas desde el árbol</td>
+              </tr>
+              <tr>
+                <th scope="row">Salir de Comparito</th>
+                <td><kbd>Ctrl</kbd> + <kbd>Q</kbd></td>
+                <td>Guarda estado de ventana y divisores automáticamente</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="faq-heading">Preguntas frecuentes</h2>
+          <p>
+            Respuestas rápidas sobre compatibilidad, modos de comparación y empaquetado comunitario.
+          </p>
+        </div>
+
+        <div class="accordion">
+          <details open>
+            <summary>¿Funciona fuera de KDE Plasma (por ejemplo en GNOME, XFCE o Cinnamon)?</summary>
+            <div class="faq-body">
+              <p>
+                Sí. Comparito está optimizado para integrarse de forma nativa con <strong>KDE Plasma 5 / Breeze</strong>, pero funciona en cualquier entorno de escritorio Linux con servidor X11 o XWayland que disponga de las librerías estándar de Qt 5 (que <code>apt</code> instala automáticamente al instalar el paquete <code>.deb</code>).
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>¿Cuál es la diferencia entre los modos «Byte a byte» y «Tamaño + fecha»?</summary>
+            <div class="faq-body">
+              <p>
+                <strong>Byte a byte</strong> lee y compara el contenido real de los archivos que comparten el mismo tamaño, garantizando exactitud total incluso si las marcas de tiempo coinciden. <strong>Tamaño + fecha</strong> compara únicamente metadatos (tamaño en bytes y fecha de última modificación), ideal para revisar directorios enormes en milisegundos.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>¿Comparito estará en los repositorios oficiales de Debian?</summary>
+            <div class="faq-body">
+              <p>
+                Ese es el objetivo comunitario del proyecto. El repositorio ya incluye las reglas estándar de instalación CMake, metadatos FreeDesktop/AppStream, página de manual <code>comparito(1)</code> y la carpeta <code>debian/</code> auditada con <code>lintian</code>. Mientras avanza el proceso oficial de revisión en Debian, puedes descargar el paquete <code>.deb</code> directamente desde <a href="https://github.com/igorov/comparito/releases">GitHub Releases</a>.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>¿Cómo puedo reportar un error, sugerir una mejora o contribuir?</summary>
+            <div class="faq-body">
+              <p>
+                Abre un ticket en <a href="https://github.com/igorov/comparito/issues">GitHub Issues</a> o envía un Pull Request en <a href="https://github.com/igorov/comparito">github.com/igorov/comparito</a>. Cada Pull Request ejecuta automáticamente compilación, tests unitarios y validación del paquete <code>.deb</code> sobre un contenedor limpio de Debian 12.
+              </p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Comparito</strong> · Creado por Ernesto Igor Laura Mamani · Software libre bajo licencia <a href="https://github.com/igorov/comparito/blob/main/LICENSE">GNU AGPL-3.0</a>.
+      </p>
+      <ul class="footer-links" role="list">
+        <li><a href="https://github.com/igorov/comparito">Código fuente</a></li>
+        <li><a href="https://github.com/igorov/comparito/releases">Releases (.deb)</a></li>
+        <li><a href="https://github.com/igorov/comparito/issues">Reportar un issue</a></li>
+        <li><a href="https://github.com/igorov/comparito/blob/main/CHANGELOG.md">Changelog</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
