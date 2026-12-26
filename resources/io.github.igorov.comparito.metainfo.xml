@@ -31,9 +31,22 @@
 
   <launchable type="desktop-id">comparito.desktop</launchable>
 
-  <url type="homepage">https://github.com/igorov/comparito</url>
+  <url type="homepage">https://igorov.github.io/comparito/</url>
   <url type="bugtracker">https://github.com/igorov/comparito/issues</url>
   <url type="vcs-browser">https://github.com/igorov/comparito</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Synchronized dual-tree folder comparison with inline Myers diff preview</caption>
+      <caption xml:lang="es">Comparación de carpetas con doble árbol sincronizado y vista previa diff Myers</caption>
+      <image width="1240" height="760">https://igorov.github.io/comparito/assets/screenshot-folders.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Side-by-side file comparison with intra-line character highlighting</caption>
+      <caption xml:lang="es">Comparación de archivos lado a lado con resaltado intra-línea</caption>
+      <image width="1240" height="660">https://igorov.github.io/comparito/assets/screenshot-files.png</image>
+    </screenshot>
+  </screenshots>
 
   <developer_name>Ernesto Igor Laura Mamani</developer_name>
 
