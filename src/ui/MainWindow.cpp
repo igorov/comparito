@@ -204,7 +204,11 @@ void MainWindow::onShowAbout() {
                        "<p>Aplicación nativa de escritorio para comparación de archivos y carpetas "
                        "en <b>C++20 + Qt 5.15 Widgets</b> (KDE Plasma 5 / Breeze).</p>"
                        "<p>Incluye motor de diferencias Myers con resaltado intra-línea, "
-                       "comparación binaria con SHA-256 y exploración recursiva en segundo plano.</p>")
+                       "comparación binaria con SHA-256 y exploración recursiva en segundo plano.</p>"
+                       "<p><b>Autor:</b> <a href=\"https://github.com/igorov\">Igorov</a><br/>"
+                       "<b>Página oficial:</b> "
+                       "<a href=\"https://igorov.github.io/comparito/\">https://igorov.github.io/comparito/</a><br/>"
+                       "<b>Licencia:</b> GNU AGPL-3.0</p>")
             .arg(QApplication::applicationVersion()));
 }
 
