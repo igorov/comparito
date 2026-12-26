@@ -36,10 +36,10 @@
     "name": "Comparito",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux (Debian, Ubuntu, Fedora, Arch, AppImage), Windows 10/11 (x64)",
-    "softwareVersion": "0.1.2",
+    "softwareVersion": "0.1.3",
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
     "url": "https://igorov.github.io/comparito/",
-    "downloadUrl": "https://github.com/igorov/comparito/releases/tag/v0.1.2",
+    "downloadUrl": "https://github.com/igorov/comparito/releases/latest",
     "codeRepository": "https://github.com/igorov/comparito",
     "author": {
       "@type": "Person",
@@ -104,7 +104,7 @@
             <img src="assets/comparito.svg" alt="" width="72" height="72">
           </div>
           <div class="badge-row">
-            <span class="pill">Versión v0.1.2</span>
+            <span class="pill">Español / English</span>
             <span class="pill">Debian / Ubuntu (.deb)</span>
             <span class="pill">Linux (AppImage)</span>
             <span class="pill">Windows (.exe portable)</span>
@@ -116,20 +116,20 @@
           </p>
 
           <div class="cta-group">
-            <a class="btn btn-primary" href="https://github.com/igorov/comparito/releases/tag/v0.1.2">
+            <a class="btn btn-primary" href="https://github.com/igorov/comparito/releases/latest">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="7 10 12 15 17 10"/>
                 <line x1="12" y1="15" x2="12" y2="3"/>
               </svg>
-              <span>Descargar v0.1.2 (.deb · AppImage · Windows)</span>
+              <span>Descargar última versión (.deb · AppImage · Windows)</span>
             </a>
             <a class="btn btn-secondary" href="#instalacion">Ver guía de instalación</a>
             <a class="btn btn-secondary" href="https://github.com/igorov/comparito">Repositorio en GitHub</a>
           </div>
 
           <p class="checksum-note">
-            Verifica la integridad descargando <a href="https://github.com/igorov/comparito/releases/download/v0.1.2/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a> del Release <code>v0.1.2</code>.
+            Incluye interfaz bilingüe (<strong>Español / English</strong>) y archivo <code>SHA256SUMS.txt</code> en cada release.
           </p>
         </div>
 
@@ -266,10 +266,9 @@
                     <span class="copy-label">Copiar</span>
                   </button>
                 </div>
-                <pre role="region" aria-labelledby="lbl-cmd-deb" tabindex="0"><code id="cmd-deb">curl -LO https://github.com/igorov/comparito/releases/download/v0.1.2/comparito_0.1.1-1_amd64.deb
-curl -LO https://github.com/igorov/comparito/releases/download/v0.1.2/SHA256SUMS.txt
+                <pre role="region" aria-labelledby="lbl-cmd-deb" tabindex="0"><code id="cmd-deb"># Descarga el .deb y SHA256SUMS.txt desde GitHub Releases (latest)
 sha256sum --ignore-missing -c SHA256SUMS.txt
-sudo apt install ./comparito_0.1.1-1_amd64.deb</code></pre>
+sudo apt install ./comparito_*_amd64.deb</code></pre>
               </div>
             </div>
           </div>
@@ -286,9 +285,9 @@ sudo apt install ./comparito_0.1.1-1_amd64.deb</code></pre>
                     <span class="copy-label">Copiar</span>
                   </button>
                 </div>
-                <pre role="region" aria-labelledby="lbl-cmd-appimage" tabindex="0"><code id="cmd-appimage">curl -LO https://github.com/igorov/comparito/releases/download/v0.1.2/Comparito-v0.1.2-x86_64.AppImage
-chmod +x Comparito-v0.1.2-x86_64.AppImage
-./Comparito-v0.1.2-x86_64.AppImage</code></pre>
+                <pre role="region" aria-labelledby="lbl-cmd-appimage" tabindex="0"><code id="cmd-appimage"># Descarga Comparito-*.AppImage desde GitHub Releases (latest)
+chmod +x Comparito-*-x86_64.AppImage
+./Comparito-*-x86_64.AppImage</code></pre>
               </div>
             </div>
           </div>
@@ -305,9 +304,9 @@ chmod +x Comparito-v0.1.2-x86_64.AppImage
                     <span class="copy-label">Copiar</span>
                   </button>
                 </div>
-                <pre role="region" aria-labelledby="lbl-cmd-win" tabindex="0"><code id="cmd-win">Invoke-WebRequest -Uri "https://github.com/igorov/comparito/releases/download/v0.1.2/Comparito-v0.1.2-win64-portable.zip" -OutFile "Comparito-v0.1.2-win64-portable.zip"
-Expand-Archive .\Comparito-v0.1.2-win64-portable.zip -DestinationPath "$env:LOCALAPPDATA\Comparito" -Force
-Start-Process "$env:LOCALAPPDATA\Comparito\Comparito-v0.1.2-win64\comparito.exe"</code></pre>
+                <pre role="region" aria-labelledby="lbl-cmd-win" tabindex="0"><code id="cmd-win"># Descarga Comparito-*-win64-portable.zip desde GitHub Releases (latest)
+Expand-Archive .\Comparito-*-win64-portable.zip -DestinationPath "$env:LOCALAPPDATA\Comparito" -Force
+Start-Process "$env:LOCALAPPDATA\Comparito\Comparito-*\comparito.exe"</code></pre>
               </div>
             </div>
           </div>
