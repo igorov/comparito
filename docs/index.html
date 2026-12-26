@@ -35,7 +35,7 @@
     "@type": "SoftwareApplication",
     "name": "Comparito",
     "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Linux (Debian, Ubuntu, KDE Plasma)",
+    "operatingSystem": "Linux (Debian, Ubuntu, Fedora, Arch, AppImage), Windows 10/11 (x64)",
     "softwareVersion": "0.1.1",
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
     "url": "https://igorov.github.io/comparito/",
@@ -105,9 +105,10 @@
           </div>
           <div class="badge-row">
             <span class="pill">Versión v0.1.1</span>
-            <span class="pill">C++20 + Qt 5.15 Widgets</span>
-            <span class="pill">KDE Plasma / Debian</span>
-            <span class="pill">Software Libre AGPL-3.0</span>
+            <span class="pill">Debian / Ubuntu (.deb)</span>
+            <span class="pill">Linux (AppImage)</span>
+            <span class="pill">Windows (.exe portable)</span>
+            <span class="pill">AGPL-3.0</span>
           </div>
           <h1 id="titulo-principal" tabindex="-1">Compara archivos y carpetas a velocidad nativa en Linux</h1>
           <p class="hero-lead">
@@ -237,24 +238,26 @@
     <section id="instalacion" class="section section-lazy">
       <div class="container">
         <div class="section-header">
-          <h2>Instalación en Debian, Ubuntu y derivadas</h2>
+          <h2>Instalación multiplataforma</h2>
           <p>
-            Elige el método que mejor se ajuste a tu entorno. El paquete <code>.deb</code> resuelve automáticamente las librerías de runtime de Qt 5.
+            Disponible para <strong>Debian / Ubuntu</strong> (<code>.deb</code>), <strong>cualquier distribución Linux</strong> (<code>AppImage</code>), <strong>Windows 10/11</strong> (<code>.exe</code> portable sin permisos de administrador) o compilado desde código fuente.
           </p>
         </div>
 
         <div class="tabs">
           <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Métodos de instalación de Comparito">
-            <button type="button" role="tab" id="tab-deb" aria-selected="true" focusgroupstart>Paquete .deb (Recomendado)</button>
-            <button type="button" role="tab" id="tab-source" aria-selected="false" tabindex="-1">Compilar desde código fuente</button>
-            <button type="button" role="tab" id="tab-local" aria-selected="false" tabindex="-1">Instalación en ~/.local (sin sudo)</button>
-            <button type="button" role="tab" id="tab-builddeb" aria-selected="false" tabindex="-1">Construir tu propio .deb</button>
+            <button type="button" role="tab" id="tab-deb" aria-selected="true" focusgroupstart>Debian / Ubuntu (.deb)</button>
+            <button type="button" role="tab" id="tab-appimage" aria-selected="false" tabindex="-1">Linux Universal (AppImage)</button>
+            <button type="button" role="tab" id="tab-windows" aria-selected="false" tabindex="-1">Windows (.exe portable)</button>
+            <button type="button" role="tab" id="tab-source" aria-selected="false" tabindex="-1">Código fuente</button>
+            <button type="button" role="tab" id="tab-local" aria-selected="false" tabindex="-1">~/.local (sin sudo)</button>
+            <button type="button" role="tab" id="tab-builddeb" aria-selected="false" tabindex="-1">Construir .deb</button>
           </div>
 
           <div role="tabpanel" id="panel-deb" aria-labelledby="tab-deb">
             <div class="tabpanel-card">
               <p>
-                En <strong>Debian 12 (bookworm)</strong>, Debian testing/sid, Ubuntu 22.04+ o Linux Mint (`amd64`), descarga e instala el paquete oficial de la versión <code>v0.1.1</code>:
+                En <strong>Debian 12 (bookworm)</strong>, Debian testing/sid, Ubuntu 22.04+ o Linux Mint (<code>amd64</code>), descarga e instala el paquete de la última versión en <a href="https://github.com/igorov/comparito/releases/latest">GitHub Releases</a>:
               </p>
               <div class="code-block">
                 <div class="code-block-header">
@@ -267,6 +270,43 @@
 curl -LO https://github.com/igorov/comparito/releases/download/v0.1.1/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt
 sudo apt install ./comparito_0.1.1-1_amd64.deb</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-appimage" aria-labelledby="tab-appimage" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                Para <strong>Fedora, Arch Linux, openSUSE</strong> u otras distribuciones Linux (<code>x86_64</code>), descarga el binario universal <code>.AppImage</code> desde <a href="https://github.com/igorov/comparito/releases/latest">GitHub Releases</a> y ejecútalo sin instalar paquetes:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-appimage">Terminal — Ejecutar AppImage en cualquier Linux</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-appimage" aria-label="Copiar comandos para ejecutar AppImage">
+                    <span class="copy-label">Copiar</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-appimage" tabindex="0"><code id="cmd-appimage"># Descarga Comparito-vX.Y.Z-x86_64.AppImage desde GitHub Releases
+chmod +x Comparito-*-x86_64.AppImage
+./Comparito-*-x86_64.AppImage</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                En <strong>Windows 10 / 11 (64 bits)</strong>, descarga el archivo <code>Comparito-vX.Y.Z-win64-portable.zip</code> desde <a href="https://github.com/igorov/comparito/releases/latest">GitHub Releases</a>, descomprímelo en cualquier carpeta y abre <code>comparito.exe</code>. <strong>No requiere permisos de administrador</strong> porque incluye todas las librerías de Qt necesarias dentro del mismo paquete.
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-win">PowerShell — Descomprimir y ejecutar (sin administrador)</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-win" aria-label="Copiar comandos para Windows">
+                    <span class="copy-label">Copiar</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-win" tabindex="0"><code id="cmd-win">Expand-Archive .\Comparito-*-win64-portable.zip -DestinationPath "$env:LOCALAPPDATA\Comparito"
+Start-Process "$env:LOCALAPPDATA\Comparito\Comparito-*\comparito.exe"</code></pre>
               </div>
             </div>
           </div>
@@ -480,6 +520,15 @@ man comparito</code></pre>
 
         <div class="accordion">
           <details open>
+            <summary>¿Funciona en otras distribuciones de Linux y en Windows sin permisos de administrador?</summary>
+            <div class="faq-body">
+              <p>
+                Sí. En distribuciones basadas en Debian se usa el paquete <code>.deb</code>; en Fedora, Arch, openSUSE u otras distros Linux funciona el binario universal <code>.AppImage</code>. En <strong>Windows 10/11 (x64)</strong>, Comparito se distribuye como ejecutable portable (<code>comparito.exe</code> dentro de un <code>.zip</code> con todas las DLLs de Qt), así que solo hay que descomprimirlo y ejecutarlo — <strong>sin permisos de administrador</strong>.
+              </p>
+            </div>
+          </details>
+
+          <details>
             <summary>¿Funciona fuera de KDE Plasma (por ejemplo en GNOME, XFCE o Cinnamon)?</summary>
             <div class="faq-body">
               <p>

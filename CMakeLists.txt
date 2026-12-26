@@ -22,10 +22,20 @@ add_library(comparito_core STATIC
 
 target_include_directories(comparito_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(comparito_core PUBLIC Qt5::Core)
-target_compile_options(comparito_core PRIVATE -Wall -Wextra -Wpedantic)
+if(MSVC)
+    target_compile_options(comparito_core PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(comparito_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
-add_executable(comparito
+set(COMPARITO_PLATFORM_SOURCES)
+if(WIN32)
+    list(APPEND COMPARITO_PLATFORM_SOURCES resources/comparito.rc)
+endif()
+
+add_executable(comparito WIN32
     resources/comparito.qrc
+    ${COMPARITO_PLATFORM_SOURCES}
     src/main.cpp
     src/models/FolderTreeModel.h
     src/models/FolderTreeModel.cpp
@@ -45,7 +55,11 @@ add_executable(comparito
 
 target_include_directories(comparito PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(comparito PRIVATE comparito_core Qt5::Gui Qt5::Widgets Qt5::Concurrent)
-target_compile_options(comparito PRIVATE -Wall -Wextra -Wpedantic)
+if(MSVC)
+    target_compile_options(comparito PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(comparito PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
@@ -54,7 +68,11 @@ if(BUILD_TESTING)
     )
     target_include_directories(comparito_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(comparito_tests PRIVATE comparito_core Qt5::Test)
-    target_compile_options(comparito_tests PRIVATE -Wall -Wextra -Wpedantic)
+    if(MSVC)
+        target_compile_options(comparito_tests PRIVATE /W4 /utf-8)
+    else()
+        target_compile_options(comparito_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
     add_test(NAME comparito_tests COMMAND comparito_tests)
 endif()
 

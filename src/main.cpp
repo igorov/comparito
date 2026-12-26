@@ -4,12 +4,20 @@
 #include <QCommandLineParser>
 #include <QFileInfo>
 #include <QIcon>
+#ifdef Q_OS_WIN
+#include <QStyleFactory>
+#endif
 
 int main(int argc, char *argv[]) {
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
 
     QApplication app(argc, argv);
+#ifdef Q_OS_WIN
+    if (QStyleFactory::keys().contains(QStringLiteral("Fusion"), Qt::CaseInsensitive)) {
+        QApplication::setStyle(QStringLiteral("Fusion"));
+    }
+#endif
     QApplication::setApplicationName(QStringLiteral("comparito"));
     QApplication::setOrganizationName(QStringLiteral("comparito"));
     QApplication::setApplicationVersion(QStringLiteral("0.1.1"));

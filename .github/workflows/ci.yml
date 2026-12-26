@@ -1,4 +1,4 @@
-name: CI & Debian Package
+name: CI & Cross-Platform Releases
 
 on:
   push:
@@ -58,26 +58,132 @@ jobs:
           name: comparito-debian-bookworm-amd64
           path: dist/comparito_*_amd64.deb
 
+  build-appimage:
+    name: Linux Universal — AppImage (x86_64)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias de compilación y Qt 5
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            curl \
+            file \
+            libfuse2 \
+            libqt5svg5 \
+            ninja-build \
+            qtbase5-dev \
+            qttools5-dev-tools
+
+      - name: Compilar, probar e instalar en AppDir
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+          DESTDIR=AppDir cmake --install build
+
+      - name: Empaquetar AppImage con linuxdeploy
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          QMAKE: /usr/lib/qt5/bin/qmake
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev' }}
+        run: |
+          curl -fsSL -o linuxdeploy-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSL -o linuxdeploy-plugin-qt-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
+          ./linuxdeploy-x86_64.AppImage \
+            --appdir AppDir \
+            --desktop-file AppDir/usr/share/applications/comparito.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/scalable/apps/comparito.svg \
+            --plugin qt \
+            --output appimage
+          mkdir -p dist
+          mv Comparito*.AppImage "dist/Comparito-${VERSION}-x86_64.AppImage"
+
+      - name: Subir artefacto AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparito-linux-appimage-x86_64
+          path: dist/*.AppImage
+
+  build-windows:
+    name: Windows (x64) — Portable .exe (.zip)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Instalar Qt 5.15.2 (MSVC 2019 64-bit)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "5.15.2"
+          host: "windows"
+          target: "desktop"
+          arch: "win64_msvc2019_64"
+
+      - name: Configurar entorno de compilación MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Compilar y ejecutar pruebas unitarias (CMake + Ninja + CTest)
+        shell: bash
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+      - name: Empaquetar ejecutable portable con windeployqt
+        shell: bash
+        env:
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev' }}
+        run: |
+          mkdir -p "dist/Comparito-${VERSION}-win64"
+          cp build/comparito.exe "dist/Comparito-${VERSION}-win64/"
+          cp LICENSE README.md "dist/Comparito-${VERSION}-win64/"
+          windeployqt --release --compiler-runtime --no-translations "dist/Comparito-${VERSION}-win64/comparito.exe"
+          cd dist
+          7z a -tzip "Comparito-${VERSION}-win64-portable.zip" "Comparito-${VERSION}-win64"
+
+      - name: Subir artefacto Windows portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparito-windows-x64-portable
+          path: dist/*-win64-portable.zip
+
   publish-release:
-    name: Publicar .deb en GitHub Release
-    needs: build-and-package
+    name: Publicar artefactos en GitHub Release
+    needs: [build-and-package, build-appimage, build-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Descargar artefacto .deb
+      - name: Descargar artefactos compilados
         uses: actions/download-artifact@v4
         with:
-          name: comparito-debian-bookworm-amd64
           path: dist
+          merge-multiple: true
 
-      - name: Adjuntar .deb y SHA-256 al GitHub Release
+      - name: Adjuntar .deb, AppImage, Windows .zip y SHA-256 al GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-          sha256sum comparito_*_amd64.deb > SHA256SUMS.txt
+          ls -lh
+          sha256sum comparito_*_amd64.deb Comparito-*.AppImage Comparito-*-win64-portable.zip > SHA256SUMS.txt
           gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
             || gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --title "Comparito ${GITHUB_REF_NAME}"
-          gh release upload "${GITHUB_REF_NAME}" comparito_*_amd64.deb SHA256SUMS.txt --repo "${GITHUB_REPOSITORY}" --clobber
+          gh release upload "${GITHUB_REF_NAME}" \
+            comparito_*_amd64.deb \
+            Comparito-*.AppImage \
+            Comparito-*-win64-portable.zip \
+            SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --clobber
