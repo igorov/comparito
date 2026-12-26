@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Comparito
+GenericName=Comparador de archivos y carpetas
+Comment=Compara archivos y carpetas con detalle de diferencias línea a línea
+Exec=/home/igorov/projects/genai/comparito/build/comparito %F
+Icon=kompare
+Terminal=false
+Categories=Utility;Development;KDE;Qt;
+StartupNotify=true

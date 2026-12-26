@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.20)
+project(comparito VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+find_package(Qt5 5.15 REQUIRED COMPONENTS Core Gui Widgets Concurrent Test)
+
+add_library(comparito_core STATIC
+    src/core/DiffTypes.h
+    src/core/DiffEngine.h
+    src/core/DiffEngine.cpp
+    src/core/FolderEntry.h
+    src/core/FolderComparator.h
+    src/core/FolderComparator.cpp
+)
+
+target_include_directories(comparito_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(comparito_core PUBLIC Qt5::Core)
+target_compile_options(comparito_core PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(comparito
+    src/main.cpp
+    src/models/FolderTreeModel.h
+    src/models/FolderTreeModel.cpp
+    src/models/FolderFilterProxyModel.h
+    src/models/FolderFilterProxyModel.cpp
+    src/ui/CodeDiffPane.h
+    src/ui/CodeDiffPane.cpp
+    src/ui/DiffViewerWidget.h
+    src/ui/DiffViewerWidget.cpp
+    src/ui/FolderCompareWidget.h
+    src/ui/FolderCompareWidget.cpp
+    src/ui/FileCompareWidget.h
+    src/ui/FileCompareWidget.cpp
+    src/ui/MainWindow.h
+    src/ui/MainWindow.cpp
+)
+
+target_include_directories(comparito PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(comparito PRIVATE comparito_core Qt5::Gui Qt5::Widgets Qt5::Concurrent)
+target_compile_options(comparito PRIVATE -Wall -Wextra -Wpedantic)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(comparito_tests
+        tests/test_comparito_core.cpp
+    )
+    target_include_directories(comparito_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(comparito_tests PRIVATE comparito_core Qt5::Test)
+    target_compile_options(comparito_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME comparito_tests COMMAND comparito_tests)
+endif()
