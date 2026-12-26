@@ -112,7 +112,16 @@
     }
   }
 
-  // 3. Botones de copiado al portapapeles con región viva accesible
+  // 3. Botones de copiado al portapapeles con región viva accesible (ES / EN)
+  const isEnglish = (document.documentElement.lang || "").toLowerCase().startsWith("en");
+  const copiedLabel = isEnglish ? "Copied" : "Copiado";
+  const copiedAnnounce = isEnglish
+    ? "Commands copied to clipboard."
+    : "Comandos copiados al portapapeles.";
+  const copyErrorAnnounce = isEnglish
+    ? "Could not copy automatically; select the block using the keyboard."
+    : "No se pudo copiar automáticamente; selecciona el bloque con el teclado.";
+
   const liveStatus = document.getElementById("live-status");
   let announceTimer = 0;
 
@@ -125,15 +134,15 @@
       try {
         await navigator.clipboard.writeText(codeEl.textContent.trim());
         const labelSpan = btn.querySelector(".copy-label");
-        const originalText = labelSpan ? labelSpan.textContent : "Copiar";
+        const originalText = labelSpan ? labelSpan.textContent : (isEnglish ? "Copy" : "Copiar");
         btn.setAttribute("data-copied", "true");
-        if (labelSpan) labelSpan.textContent = "Copiado";
+        if (labelSpan) labelSpan.textContent = copiedLabel;
 
         window.clearTimeout(announceTimer);
         if (liveStatus) {
           liveStatus.textContent = "";
           announceTimer = window.setTimeout(() => {
-            liveStatus.textContent = "Comandos copiados al portapapeles.";
+            liveStatus.textContent = copiedAnnounce;
           }, 60);
         }
 
@@ -143,7 +152,7 @@
         }, 2000);
       } catch {
         if (liveStatus) {
-          liveStatus.textContent = "No se pudo copiar automáticamente; selecciona el bloque con el teclado.";
+          liveStatus.textContent = copyErrorAnnounce;
         }
       }
     });

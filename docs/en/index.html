@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = localStorage.getItem("color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch {}
+  </script>
+
+  <title>Comparito — Native file and folder comparison tool for Linux &amp; Windows (Qt 5 / KDE Plasma)</title>
+  <meta name="description" content="Comparito is a free open-source C++20 and Qt 5 desktop app to compare files and folders side by side with synchronized dual trees, Myers intra-line diff, SHA-256 binary comparison, .deb, AppImage, and portable Windows builds.">
+  <link rel="canonical" href="https://igorov.github.io/comparito/en/">
+  <link rel="alternate" hreflang="es" href="https://igorov.github.io/comparito/">
+  <link rel="alternate" hreflang="en" href="https://igorov.github.io/comparito/en/">
+  <link rel="alternate" hreflang="x-default" href="https://igorov.github.io/comparito/">
+  <link rel="icon" type="image/svg+xml" href="../assets/comparito.svg">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="Comparito">
+  <meta property="og:title" content="Comparito — Native file and folder comparison tool">
+  <meta property="og:description" content="Compare directory trees, source code with Myers intra-line highlighting, and binary files with SHA-256 in C++20 + Qt 5 (.deb, AppImage, Windows portable).">
+  <meta property="og:url" content="https://igorov.github.io/comparito/en/">
+  <meta property="og:image" content="https://igorov.github.io/comparito/assets/screenshot-folders.png">
+
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../app.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Comparito",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux (Debian, Ubuntu, Fedora, Arch, AppImage), Windows 10/11 (x64)",
+    "softwareVersion": "0.1.3",
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "url": "https://igorov.github.io/comparito/en/",
+    "downloadUrl": "https://github.com/igorov/comparito/releases/latest",
+    "codeRepository": "https://github.com/igorov/comparito",
+    "author": {
+      "@type": "Person",
+      "name": "Igorov",
+      "url": "https://github.com/igorov"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="#main-title" class="skip-link visually-hidden">Skip to main content</a>
+    <div class="container header-inner">
+      <a class="brand-link" href="./">
+        <img src="../assets/comparito.svg" alt="" width="32" height="32">
+        <span>Comparito</span>
+      </a>
+
+      <div class="nav-group">
+        <nav aria-label="Primary">
+          <ul class="nav-list" role="list">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#usage">Usage</a></li>
+            <li><a href="#shortcuts">Shortcuts</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="https://github.com/igorov/comparito">GitHub</a></li>
+          </ul>
+        </nav>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <a href="../" lang="es" hreflang="es">ES</a>
+          <a href="./" lang="en" hreflang="en" aria-current="page">EN</a>
+        </div>
+
+        <button type="button" id="theme-toggle" class="theme-btn">
+          <span class="state-to-dark">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+            </svg>
+            <span>Dark</span>
+            <span class="visually-hidden"> (switch color scheme)</span>
+          </span>
+          <span class="state-to-light">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <span>Light</span>
+            <span class="visually-hidden"> (switch color scheme)</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div class="hero-brand">
+            <img src="../assets/comparito.svg" alt="" width="72" height="72">
+          </div>
+          <div class="badge-row">
+            <span class="pill">English / Español</span>
+            <span class="pill">Debian / Ubuntu (.deb)</span>
+            <span class="pill">Linux (AppImage)</span>
+            <span class="pill">Windows (portable .exe)</span>
+            <span class="pill">AGPL-3.0</span>
+          </div>
+          <h1 id="main-title" tabindex="-1">Compare files and folders at native speed</h1>
+          <p class="hero-lead">
+            Synchronized dual-tree master-detail layout, <strong>Myers</strong> diff engine with intra-line highlighting, and <strong>SHA-256</strong> binary inspection — built in pure <strong>C++20 + Qt 5.15 Widgets</strong> for Linux and Windows.
+          </p>
+
+          <div class="cta-group">
+            <a class="btn btn-primary" href="https://github.com/igorov/comparito/releases/latest">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Download latest (.deb · AppImage · Windows)</span>
+            </a>
+            <a class="btn btn-secondary" href="#install">Installation guide</a>
+            <a class="btn btn-secondary" href="https://github.com/igorov/comparito">View on GitHub</a>
+          </div>
+
+          <p class="checksum-note">
+            Bilingual UI (<strong>English / Español</strong>) with automatic OS language detection and <code>SHA256SUMS.txt</code> on every release.
+          </p>
+        </div>
+
+        <figure class="showcase-frame">
+          <img
+            src="../assets/screenshot-folders.png"
+            alt="Comparito window comparing two C++ folders with synchronized dual trees on top and highlighted line-by-line diffs below"
+            width="1240"
+            height="760"
+            fetchpriority="high"
+          >
+          <figcaption>
+            Master-Detail folder view in KDE Breeze: synchronized dual tree with status filters on top and intra-line diff preview below.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="features" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>Everything you need to audit changes without friction</h2>
+          <p>
+            Written in pure C++20 on Qt 5 Widgets — no Electron, no embedded web views, fast startup and minimal memory usage.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
+              </svg>
+            </div>
+            <h3>Synchronized dual trees</h3>
+            <p>
+              Browse left and right folders in parallel with synchronized scrolling, expansion, and selection, live diff preview below, and one-click <em>Left ↔ Right</em> file copy with confirmation.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/>
+              </svg>
+            </div>
+            <h3>Myers intra-line diff engine</h3>
+            <p>
+              Highlights exact changed characters inside each line in both <strong>Side by side</strong> and <strong>Unified</strong> views, with whitespace ignoring and instant hunk navigation.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+            </div>
+            <h3>Async scanning &amp; filters</h3>
+            <p>
+              Scan large trees in the background (<em>Byte-by-byte</em> or <em>Size + date</em>) with cancel support, status counters, instant filtering (<kbd>Ctrl+F</kbd>), and glob ignores like <code>.git, build, node_modules</code>.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <path d="M8 8h2v8H8zM14 8h2v8h-2z"/>
+              </svg>
+            </div>
+            <h3>SHA-256 binary inspection</h3>
+            <p>
+              For binary files, Comparito computes <strong>SHA-256</strong> checksums on both sides, locates the exact first differing byte offset, and displays a side-by-side hexadecimal + ASCII dump.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="m7 10 3 2-3 2M12 14h5"/>
+              </svg>
+            </div>
+            <h3>Native desktop &amp; CLI</h3>
+            <p>
+              Integrates with KDE Plasma Breeze theme, FreeDesktop launcher, AppStream metadata for Discover, <code>man comparito</code> page, and direct command-line comparison.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+              </svg>
+            </div>
+            <h3>Open source &amp; Debian ready</h3>
+            <p>
+              100% free software under <strong>GNU AGPL-3.0</strong>, zero telemetry, official <code>debian/</code> packaging audited with <code>lintian</code>, and automated CI builds for Debian 12, AppImage, and Windows.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2>Cross-platform installation</h2>
+          <p>
+            Available for <strong>Debian / Ubuntu</strong> (<code>.deb</code>), <strong>any Linux distro</strong> (<code>AppImage</code>), <strong>Windows 10/11</strong> (portable <code>.exe</code>, no admin rights required), or built from source.
+          </p>
+        </div>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Comparito installation methods">
+            <button type="button" role="tab" id="tab-deb" aria-selected="true" focusgroupstart>Debian / Ubuntu (.deb)</button>
+            <button type="button" role="tab" id="tab-appimage" aria-selected="false" tabindex="-1">Universal Linux (AppImage)</button>
+            <button type="button" role="tab" id="tab-windows" aria-selected="false" tabindex="-1">Windows (portable .exe)</button>
+            <button type="button" role="tab" id="tab-source" aria-selected="false" tabindex="-1">Build from source</button>
+            <button type="button" role="tab" id="tab-local" aria-selected="false" tabindex="-1">~/.local (no sudo)</button>
+            <button type="button" role="tab" id="tab-builddeb" aria-selected="false" tabindex="-1">Build .deb</button>
+          </div>
+
+          <div role="tabpanel" id="panel-deb" aria-labelledby="tab-deb">
+            <div class="tabpanel-card">
+              <p>
+                On <strong>Debian 12 (bookworm)</strong>, Debian testing/sid, Ubuntu 22.04+, or Linux Mint (<code>amd64</code>), download, verify, and install the permanent latest package:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-deb">Terminal — Install .deb package</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-deb" aria-label="Copy .deb installation commands">
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-deb" tabindex="0"><code id="cmd-deb">curl -LO https://github.com/igorov/comparito/releases/latest/download/comparito-latest-amd64.deb
+curl -LO https://github.com/igorov/comparito/releases/latest/download/SHA256SUMS.txt
+sha256sum --ignore-missing -c SHA256SUMS.txt
+sudo apt install ./comparito-latest-amd64.deb</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-appimage" aria-labelledby="tab-appimage" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                On <strong>Fedora, Arch Linux, openSUSE</strong>, or any other <code>x86_64</code> Linux distribution, download and run the universal <code>AppImage</code> without installing system packages:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-appimage">Terminal — Run AppImage on any Linux</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-appimage" aria-label="Copy AppImage commands">
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-appimage" tabindex="0"><code id="cmd-appimage">curl -LO https://github.com/igorov/comparito/releases/latest/download/Comparito-latest-x86_64.AppImage
+chmod +x Comparito-latest-x86_64.AppImage
+./Comparito-latest-x86_64.AppImage</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                On <strong>Windows 10 / 11 (64-bit)</strong>, download the portable zip, extract it anywhere, and launch <code>comparito.exe</code>. <strong>No administrator permissions required</strong> — all Qt runtime libraries are bundled.
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-win">PowerShell — Download &amp; launch (no admin)</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-win" aria-label="Copy Windows PowerShell commands">
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-win" tabindex="0"><code id="cmd-win">Invoke-WebRequest -Uri "https://github.com/igorov/comparito/releases/latest/download/Comparito-latest-win64-portable.zip" -OutFile "Comparito-win64-portable.zip"
+Expand-Archive .\Comparito-win64-portable.zip -DestinationPath "$env:LOCALAPPDATA\Comparito" -Force
+Start-Process (Get-ChildItem "$env:LOCALAPPDATA\Comparito" -Recurse -Filter "comparito.exe" | Select-Object -First 1).FullName</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-source" aria-labelledby="tab-source" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                Build Comparito with <strong>CMake</strong> and <strong>Ninja</strong>, run the unit test suite, and install system-wide:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-src">Terminal — Build, test &amp; install with CMake</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-src" aria-label="Copy build from source commands">
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-src" tabindex="0"><code id="cmd-src">sudo apt update
+sudo apt install -y build-essential cmake ninja-build qtbase5-dev qttools5-dev-tools git
+git clone https://github.com/igorov/comparito.git
+cd comparito
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+sudo cmake --install build</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-local" aria-labelledby="tab-local" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                Install Comparito into your user profile (<code>~/.local/bin</code> and desktop menu) without <code>sudo</code>:
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-local">Terminal — User-local installation</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-local" aria-label="Copy user-local install commands">
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-local" tabindex="0"><code id="cmd-local">cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build build
+cmake --install build
+update-desktop-database ~/.local/share/applications || true</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-builddeb" aria-labelledby="tab-builddeb" hidden="until-found">
+            <div class="tabpanel-card">
+              <p>
+                The repository includes official <code>debian/</code> packaging files to build a native <code>.deb</code> for your architecture (<code>amd64</code>, <code>arm64</code>, etc.):
+              </p>
+              <div class="code-block">
+                <div class="code-block-header">
+                  <span id="lbl-cmd-pkg">Terminal — Build local .deb package</span>
+                  <button type="button" class="copy-btn" data-copy-target="cmd-pkg" aria-label="Copy Debian package build commands">
+                    <span class="copy-label">Copy</span>
+                  </button>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cmd-pkg" tabindex="0"><code id="cmd-pkg">sudo apt install -y build-essential cmake ninja-build qtbase5-dev qttools5-dev-tools debhelper devscripts lintian
+git clone https://github.com/igorov/comparito.git
+cd comparito
+dpkg-buildpackage -us -uc -b
+sudo apt install ../comparito_*_$(dpkg --print-architecture).deb</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage" class="section section-alt section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2>How to use Comparito</h2>
+          <p>
+            Launch it from your desktop application menu (<em>Development</em>) or invoke it directly from the terminal with two folders or two files.
+          </p>
+        </div>
+
+        <div class="usage-grid">
+          <div>
+            <ol class="steps-list">
+              <li>
+                <strong>Compare entire folders:</strong>
+                <span>pick left and right paths (with autocomplete), choose <em>Byte-by-byte</em> or <em>Size + date</em>, and click <strong>Compare</strong>. Click any file to inspect its diff below, or double-click to open it in a dedicated tab.</span>
+              </li>
+              <li>
+                <strong>Sync individual files:</strong>
+                <span>right-click any modified or exclusive file to copy it <em>Left → Right</em> or <em>Right → Left</em> with confirmation, open its parent directory in your file manager, or copy its relative path.</span>
+              </li>
+              <li>
+                <strong>Compare two standalone files:</strong>
+                <span>switch to the <strong>Files</strong> tab (<kbd>Ctrl+2</kbd>), toggle between <em>Side by side</em> or <em>Unified</em> view, enable <em>Ignore whitespace</em> when needed, and jump between hunks with <kbd>F7</kbd> and <kbd>Shift+F7</kbd>.</span>
+              </li>
+            </ol>
+
+            <div class="code-block">
+              <div class="code-block-header">
+                <span id="lbl-cmd-cli">Command-line examples</span>
+                <button type="button" class="copy-btn" data-copy-target="cmd-cli" aria-label="Copy CLI examples">
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+              <pre role="region" aria-labelledby="lbl-cmd-cli" tabindex="0"><code id="cmd-cli"># Open the GUI
+comparito
+
+# Recursively compare two folders
+comparito ~/projects/version-a ~/projects/version-b
+
+# Compare two files side by side
+comparito config.prod.yml config.staging.yml
+
+# Help and manual page
+comparito --help
+man comparito</code></pre>
+            </div>
+          </div>
+
+          <figure class="showcase-frame">
+            <img
+              src="../assets/screenshot-files.png"
+              alt="Comparito Files tab showing two C++ source files side by side with exact intra-line character highlighting"
+              width="1240"
+              height="660"
+              loading="lazy"
+            >
+            <figcaption>
+              Dedicated Files tab: exact intra-line highlighting of added and modified characters with hunk counter and navigation.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortcuts" class="section section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2>Keyboard shortcuts</h2>
+          <p>
+            Move between tabs, filter large trees, and step through differences without leaving the keyboard.
+          </p>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="shortcuts-caption" class="table-wrapper">
+          <table class="shortcuts-table">
+            <caption id="shortcuts-caption">Quick reference of Comparito shortcuts</caption>
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col">Shortcut</th>
+                <th scope="col">Context</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Switch to Folder comparison</th>
+                <td><kbd>Ctrl</kbd> + <kbd>1</kbd></td>
+                <td>Main window</td>
+              </tr>
+              <tr>
+                <th scope="row">Switch to File comparison</th>
+                <td><kbd>Ctrl</kbd> + <kbd>2</kbd></td>
+                <td>Main window</td>
+              </tr>
+              <tr>
+                <th scope="row">Next difference hunk</th>
+                <td><kbd>F7</kbd></td>
+                <td>Diff viewer in folders, files, or open tabs</td>
+              </tr>
+              <tr>
+                <th scope="row">Previous difference hunk</th>
+                <td><kbd>Shift</kbd> + <kbd>F7</kbd></td>
+                <td>Diff viewer in folders, files, or open tabs</td>
+              </tr>
+              <tr>
+                <th scope="row">Focus quick tree filter</th>
+                <td><kbd>Ctrl</kbd> + <kbd>F</kbd></td>
+                <td>Switches to folder tree and focuses search</td>
+              </tr>
+              <tr>
+                <th scope="row">Reload current comparison</th>
+                <td><kbd>F5</kbd></td>
+                <td>Rescans folders or recomputes active diff</td>
+              </tr>
+              <tr>
+                <th scope="row">Close file tab</th>
+                <td><kbd>Ctrl</kbd> + <kbd>W</kbd></td>
+                <td>Extra tabs opened from the folder tree</td>
+              </tr>
+              <tr>
+                <th scope="row">Quit Comparito</th>
+                <td><kbd>Ctrl</kbd> + <kbd>Q</kbd></td>
+                <td>Automatically saves window and splitter state</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt section-lazy">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="faq-heading">Frequently asked questions</h2>
+          <p>
+            Quick answers about platforms, languages, comparison modes, and Debian packaging.
+          </p>
+        </div>
+
+        <div class="accordion">
+          <details open>
+            <summary>Does it run on other Linux distros and Windows without admin rights?</summary>
+            <div class="faq-body">
+              <p>
+                Yes. Debian-based distros use the <code>.deb</code> package; Fedora, Arch, openSUSE, and other Linux distros can use the universal <code>AppImage</code>. On <strong>Windows 10/11 (x64)</strong>, Comparito ships as a portable <code>.zip</code> containing <code>comparito.exe</code> and all Qt DLLs — simply unzip and run, <strong>no administrator permissions required</strong>.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>How do I switch between English and Spanish?</summary>
+            <div class="faq-body">
+              <p>
+                Comparito automatically detects your OS language at startup (Spanish on <code>es_*</code> locales, English otherwise). You can also override it manually via <strong>File → Language</strong> (<em>System default / English / Español</em>).
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>What is the difference between “Byte-by-byte” and “Size + date”?</summary>
+            <div class="faq-body">
+              <p>
+                <strong>Byte-by-byte</strong> reads and compares the actual contents of files that share the same size for guaranteed accuracy. <strong>Size + date</strong> compares only metadata (file size and last modification time), making scans over huge trees nearly instant.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>How can I report a bug, suggest a feature, or contribute?</summary>
+            <div class="faq-body">
+              <p>
+                Open an issue on <a href="https://github.com/igorov/comparito/issues">GitHub Issues</a> or submit a Pull Request at <a href="https://github.com/igorov/comparito">github.com/igorov/comparito</a>. Every PR is automatically compiled, tested, and packaged for Debian 12, AppImage, and Windows.
+              </p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Comparito</strong> · Created by <a href="https://github.com/igorov">Igorov</a> · Free software under <a href="https://github.com/igorov/comparito/blob/main/LICENSE">GNU AGPL-3.0</a>.
+      </p>
+      <ul class="footer-links" role="list">
+        <li><a href="https://github.com/igorov/comparito">Source code</a></li>
+        <li><a href="https://github.com/igorov/comparito/releases">Releases</a></li>
+        <li><a href="https://github.com/igorov/comparito/issues">Report an issue</a></li>
+        <li><a href="https://github.com/igorov/comparito/blob/main/CHANGELOG.md">Changelog</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
