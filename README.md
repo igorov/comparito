@@ -106,10 +106,10 @@ sudo apt install -y debhelper devscripts lintian
 dpkg-buildpackage -us -uc -b
 ```
 
-El archivo `.deb` resultante se genera en el directorio superior (`../comparito_0.1.0-1_amd64.deb`) y puede instalarse con:
+El archivo `.deb` resultante se genera en el directorio superior (`../comparito_0.1.1-1_amd64.deb`) y puede instalarse con:
 
 ```bash
-sudo apt install ../comparito_0.1.0-1_amd64.deb
+sudo apt install ../comparito_0.1.1-1_amd64.deb
 ```
 
 Para auditar el paquete con las reglas oficiales de calidad de Debian:

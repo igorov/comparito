@@ -1,3 +1,11 @@
+comparito (0.1.1-1) unstable; urgency=medium
+
+  * New upstream release:
+    - Credit Igorov, official website and AGPL-3.0 license in About dialog.
+    - Attach .deb package automatically to GitHub Releases from CI.
+
+ -- Ernesto Igor Laura Mamani <igorov87@gmail.com>  Sat, 26 Dec 2026 15:23:00 -0500
+
 comparito (0.1.0-1) unstable; urgency=medium
 
   * Initial release.
