@@ -266,9 +266,10 @@
                     <span class="copy-label">Copiar</span>
                   </button>
                 </div>
-                <pre role="region" aria-labelledby="lbl-cmd-deb" tabindex="0"><code id="cmd-deb"># Descarga el .deb y SHA256SUMS.txt desde GitHub Releases (latest)
+                <pre role="region" aria-labelledby="lbl-cmd-deb" tabindex="0"><code id="cmd-deb">curl -LO https://github.com/igorov/comparito/releases/latest/download/comparito-latest-amd64.deb
+curl -LO https://github.com/igorov/comparito/releases/latest/download/SHA256SUMS.txt
 sha256sum --ignore-missing -c SHA256SUMS.txt
-sudo apt install ./comparito_*_amd64.deb</code></pre>
+sudo apt install ./comparito-latest-amd64.deb</code></pre>
               </div>
             </div>
           </div>
@@ -285,9 +286,9 @@ sudo apt install ./comparito_*_amd64.deb</code></pre>
                     <span class="copy-label">Copiar</span>
                   </button>
                 </div>
-                <pre role="region" aria-labelledby="lbl-cmd-appimage" tabindex="0"><code id="cmd-appimage"># Descarga Comparito-*.AppImage desde GitHub Releases (latest)
-chmod +x Comparito-*-x86_64.AppImage
-./Comparito-*-x86_64.AppImage</code></pre>
+                <pre role="region" aria-labelledby="lbl-cmd-appimage" tabindex="0"><code id="cmd-appimage">curl -LO https://github.com/igorov/comparito/releases/latest/download/Comparito-latest-x86_64.AppImage
+chmod +x Comparito-latest-x86_64.AppImage
+./Comparito-latest-x86_64.AppImage</code></pre>
               </div>
             </div>
           </div>
@@ -304,9 +305,9 @@ chmod +x Comparito-*-x86_64.AppImage
                     <span class="copy-label">Copiar</span>
                   </button>
                 </div>
-                <pre role="region" aria-labelledby="lbl-cmd-win" tabindex="0"><code id="cmd-win"># Descarga Comparito-*-win64-portable.zip desde GitHub Releases (latest)
-Expand-Archive .\Comparito-*-win64-portable.zip -DestinationPath "$env:LOCALAPPDATA\Comparito" -Force
-Start-Process "$env:LOCALAPPDATA\Comparito\Comparito-*\comparito.exe"</code></pre>
+                <pre role="region" aria-labelledby="lbl-cmd-win" tabindex="0"><code id="cmd-win">Invoke-WebRequest -Uri "https://github.com/igorov/comparito/releases/latest/download/Comparito-latest-win64-portable.zip" -OutFile "Comparito-win64-portable.zip"
+Expand-Archive .\Comparito-win64-portable.zip -DestinationPath "$env:LOCALAPPDATA\Comparito" -Force
+Start-Process (Get-ChildItem "$env:LOCALAPPDATA\Comparito" -Recurse -Filter "comparito.exe" | Select-Object -First 1).FullName</code></pre>
               </div>
             </div>
           </div>
