@@ -70,41 +70,64 @@ Opciones disponibles:
 
 ## Instalar e integrar en KDE Plasma 5
 
-Actualmente `CMakeLists.txt` no define reglas de `cmake --install`. Para instalar el ejecutable y el lanzador de escritorio localmente:
+### Instalación en el sistema (`/usr/local` o `/usr`)
 
-1. **Copiar el binario (opcional):**
+```bash
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+sudo cmake --install build
+```
 
-   ```bash
-   mkdir -p ~/.local/bin
-   cp build/comparito ~/.local/bin/
-   ```
+### Instalación local en el perfil del usuario (`~/.local`, sin `sudo`)
 
-2. **Registrar el archivo `.desktop` en el menú de aplicaciones:**
+```bash
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build build
+cmake --install build
+update-desktop-database ~/.local/share/applications || true
+```
 
-   ```bash
-   mkdir -p ~/.local/share/applications
-   cp resources/comparito.desktop ~/.local/share/applications/
-   ```
+Esto instala automáticamente:
+- Binario `comparito` en `bin/`
+- Lanzador `comparito.desktop` en `share/applications/`
+- Icono escalable `comparito.svg` en `share/icons/hicolor/scalable/apps/`
+- Metadatos AppStream `io.github.igorov.comparito.metainfo.xml` en `share/metainfo/`
+- Página de manual `comparito(1)` en `share/man/man1/`
 
-   Edita `~/.local/share/applications/comparito.desktop` y ajusta la línea `Exec=` si clonaste el proyecto en otra ruta o si copiaste el binario a `~/.local/bin/`:
+## Construir paquete `.deb` (Debian / Ubuntu)
 
-   ```ini
-   Exec=/ruta/a/comparito %F
-   ```
+El repositorio incluye el directorio `debian/` listo para generar un paquete `.deb` nativo de tu distribución:
 
-3. **Actualizar la caché de aplicaciones de escritorio (si hace falta):**
+```bash
+sudo apt install -y debhelper devscripts lintian
+dpkg-buildpackage -us -uc -b
+```
 
-   ```bash
-   update-desktop-database ~/.local/share/applications
-   ```
+El archivo `.deb` resultante se genera en el directorio superior (`../comparito_0.1.0-1_amd64.deb`) y puede instalarse con:
+
+```bash
+sudo apt install ../comparito_0.1.0-1_amd64.deb
+```
+
+Para auditar el paquete con las reglas oficiales de calidad de Debian:
+
+```bash
+lintian -iI --pedantic ../comparito_*.changes
+```
 
 ## Estructura del proyecto
 
 ```text
 .
+├── CHANGELOG.md
 ├── CMakeLists.txt
+├── debian/                   # Metadatos de empaquetado oficial Debian (.deb)
 ├── resources/
-│   └── comparito.desktop     # Entrada de escritorio para KDE Plasma / XDG
+│   ├── comparito.1           # Página de manual man(1)
+│   ├── comparito.desktop     # Entrada de escritorio FreeDesktop / KDE Plasma
+│   ├── comparito.qrc         # Recurso Qt con el icono integrado
+│   ├── comparito.svg         # Icono vectorial escalable de la aplicación
+│   └── io.github.igorov.comparito.metainfo.xml
 ├── src/
 │   ├── main.cpp              # Punto de entrada y CLI (QCommandLineParser)
 │   ├── core/                 # Motor de diff y comparación de carpetas (comparito_core)

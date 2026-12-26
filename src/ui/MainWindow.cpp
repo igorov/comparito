@@ -22,8 +22,8 @@ namespace comparito {
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent) {
     setWindowTitle(QStringLiteral("Comparito"));
-    setWindowIcon(QIcon::fromTheme(QStringLiteral("kompare"),
-                                   QIcon::fromTheme(QStringLiteral("text-x-patch"))));
+    setWindowIcon(QIcon::fromTheme(QStringLiteral("comparito"),
+                                   QIcon(QStringLiteral(":/icons/comparito.svg"))));
     setMinimumSize(640, 480);
     resize(1100, 700);
 

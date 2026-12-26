@@ -1,0 +1,35 @@
+.TH COMPARITO 1 "December 2026" "comparito 0.1.0" "User Commands"
+.SH NAME
+comparito \- native desktop file and folder comparison tool
+.SH SYNOPSIS
+.B comparito
+[\fIOPTIONS\fR] [\fILEFT\fR \fIRIGHT\fR]
+.SH DESCRIPTION
+.B comparito
+is a native graphical desktop application written in C++20 and Qt 5 Widgets
+for comparing files and directory trees side by side, designed to integrate
+cleanly with KDE Plasma and X11 desktop environments.
+.PP
+When invoked without positional arguments, \fBcomparito\fR opens its main
+window so paths can be chosen interactively. When two directories are passed,
+it starts a recursive folder comparison; when two file paths are passed, it
+opens a side-by-side line diff view using the Myers diff algorithm with
+intra-line highlighting (or SHA-256 binary comparison for binary files).
+.SH ARGUMENTS
+.TP
+.I LEFT
+Optional left file or directory path to compare.
+.TP
+.I RIGHT
+Optional right file or directory path to compare.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Display command-line help options and exit.
+.TP
+.BR \-v ", " \-\-version
+Display application version information and exit.
+.SH AUTHOR
+Written by Ernesto Igor Laura Mamani <igorov87@gmail.com>.
+.SH REPORTING BUGS
+Report bugs at: <https://github.com/igorov/comparito/issues>

@@ -7,3 +7,11 @@ CMakeUserPresets.json
 *.user
 .vscode/
 .idea/
+
+# Artefactos temporales de empaquetado Debian (debhelper / dpkg-buildpackage)
+debian/.debhelper/
+debian/comparito/
+debian/debhelper-build-stamp
+debian/files
+debian/*.debhelper*
+debian/*.substvars
