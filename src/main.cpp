@@ -4,9 +4,37 @@
 #include <QCommandLineParser>
 #include <QFileInfo>
 #include <QIcon>
+#include <QLocale>
+#include <QSettings>
+#include <QTranslator>
 #ifdef Q_OS_WIN
 #include <QStyleFactory>
 #endif
+
+namespace {
+
+bool shouldLoadSpanish() {
+    QSettings settings;
+    const QString lang = settings.value(QStringLiteral("ui/language"), QStringLiteral("system")).toString();
+    if (lang == QLatin1String("es")) {
+        return true;
+    }
+    if (lang == QLatin1String("en")) {
+        return false;
+    }
+    const QStringList uiLanguages = QLocale::system().uiLanguages();
+    for (const QString &locale : uiLanguages) {
+        if (locale.startsWith(QLatin1String("es"), Qt::CaseInsensitive)) {
+            return true;
+        }
+        if (locale.startsWith(QLatin1String("en"), Qt::CaseInsensitive)) {
+            return false;
+        }
+    }
+    return false;
+}
+
+} // namespace
 
 int main(int argc, char *argv[]) {
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
@@ -25,17 +53,25 @@ int main(int argc, char *argv[]) {
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("comparito"),
                                        QIcon(QStringLiteral(":/icons/comparito.svg"))));
 
+    QTranslator translator;
+    if (shouldLoadSpanish()) {
+        if (translator.load(QStringLiteral(":/i18n/comparito_es.qm"))) {
+            app.installTranslator(&translator);
+        }
+    }
+
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Comparito — Comparador nativo de archivos y carpetas (Qt 5 / Plasma 5)"));
+        QCoreApplication::translate("main",
+                                    "Comparito — Native file and folder comparison tool (Qt 5 / Plasma 5)"));
     parser.addHelpOption();
     parser.addVersionOption();
-    parser.addPositionalArgument(QStringLiteral("izquierda"),
-                                 QStringLiteral("Ruta del archivo o carpeta izquierda."),
-                                 QStringLiteral("[izquierda]"));
-    parser.addPositionalArgument(QStringLiteral("derecha"),
-                                 QStringLiteral("Ruta del archivo o carpeta derecha."),
-                                 QStringLiteral("[derecha]"));
+    parser.addPositionalArgument(QStringLiteral("left"),
+                                 QCoreApplication::translate("main", "Left file or folder path."),
+                                 QStringLiteral("[left]"));
+    parser.addPositionalArgument(QStringLiteral("right"),
+                                 QCoreApplication::translate("main", "Right file or folder path."),
+                                 QStringLiteral("[right]"));
     parser.process(app);
 
     comparito::MainWindow window;

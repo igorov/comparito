@@ -1,5 +1,7 @@
 # Comparito
 
+**Español** · [English](README.en.md)
+
 Aplicación de escritorio nativa para comparar archivos y carpetas, desarrollada en **C++20** y **Qt 5.15 Widgets** con integración para **KDE Plasma 5** (tema Breeze, iconos del sistema y soporte X11).
 
 - **Página oficial y descarga rápida (`.deb`):** https://igorov.github.io/comparito/
@@ -20,7 +22,7 @@ Instalación de dependencias en Debian / Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake ninja-build qtbase5-dev
+sudo apt install -y build-essential cmake ninja-build qtbase5-dev qttools5-dev-tools
 ```
 
 ## Compilar

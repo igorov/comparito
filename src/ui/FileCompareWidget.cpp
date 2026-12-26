@@ -28,33 +28,33 @@ FileCompareWidget::FileCompareWidget(QWidget *parent)
     auto *topLayout = new QHBoxLayout();
 
     m_leftEdit = new QLineEdit(this);
-    m_leftEdit->setPlaceholderText(QStringLiteral("Archivo izquierdo..."));
+    m_leftEdit->setPlaceholderText(tr("Left file..."));
     m_leftEdit->setCompleter(new QCompleter(fsModel, m_leftEdit));
 
     auto *leftBrowseBtn = new QToolButton(this);
     leftBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
-    leftBrowseBtn->setToolTip(QStringLiteral("Seleccionar archivo izquierdo"));
+    leftBrowseBtn->setToolTip(tr("Select left file"));
 
     auto *swapBtn = new QToolButton(this);
     swapBtn->setText(QStringLiteral("⇄"));
-    swapBtn->setToolTip(QStringLiteral("Intercambiar archivos"));
+    swapBtn->setToolTip(tr("Swap files"));
 
     m_rightEdit = new QLineEdit(this);
-    m_rightEdit->setPlaceholderText(QStringLiteral("Archivo derecho..."));
+    m_rightEdit->setPlaceholderText(tr("Right file..."));
     m_rightEdit->setCompleter(new QCompleter(fsModel, m_rightEdit));
 
     auto *rightBrowseBtn = new QToolButton(this);
     rightBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
-    rightBrowseBtn->setToolTip(QStringLiteral("Seleccionar archivo derecho"));
+    rightBrowseBtn->setToolTip(tr("Select right file"));
 
     m_compareBtn = new QPushButton(QIcon::fromTheme(QStringLiteral("view-refresh")),
-                                   QStringLiteral("Comparar"), this);
+                                   tr("Compare"), this);
 
-    topLayout->addWidget(new QLabel(QStringLiteral("Izquierda:"), this));
+    topLayout->addWidget(new QLabel(tr("Left:"), this));
     topLayout->addWidget(m_leftEdit, 1);
     topLayout->addWidget(leftBrowseBtn);
     topLayout->addWidget(swapBtn);
-    topLayout->addWidget(new QLabel(QStringLiteral("Derecha:"), this));
+    topLayout->addWidget(new QLabel(tr("Right:"), this));
     topLayout->addWidget(m_rightEdit, 1);
     topLayout->addWidget(rightBrowseBtn);
     topLayout->addWidget(m_compareBtn);
@@ -83,7 +83,7 @@ void FileCompareWidget::compareNow() {
     const QString left = m_leftEdit->text().trimmed();
     const QString right = m_rightEdit->text().trimmed();
     if (left.isEmpty() && right.isEmpty()) {
-        m_diffViewer->clearView(QStringLiteral("Selecciona dos archivos para comparar."));
+        m_diffViewer->clearView(tr("Select two files to compare."));
         return;
     }
     m_diffViewer->compareFiles(left, right);
@@ -98,7 +98,7 @@ void FileCompareWidget::navigatePreviousDiff() {
 }
 
 void FileCompareWidget::browseLeftFile() {
-    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Seleccionar archivo izquierdo"),
+    const QString path = QFileDialog::getOpenFileName(this, tr("Select left file"),
                                                       m_leftEdit->text().isEmpty() ? QDir::homePath() : m_leftEdit->text());
     if (!path.isEmpty()) {
         m_leftEdit->setText(path);
@@ -106,7 +106,7 @@ void FileCompareWidget::browseLeftFile() {
 }
 
 void FileCompareWidget::browseRightFile() {
-    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Seleccionar archivo derecho"),
+    const QString path = QFileDialog::getOpenFileName(this, tr("Select right file"),
                                                       m_rightEdit->text().isEmpty() ? QDir::homePath() : m_rightEdit->text());
     if (!path.isEmpty()) {
         m_rightEdit->setText(path);

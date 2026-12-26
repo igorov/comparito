@@ -91,33 +91,33 @@ QString FolderTreeModel::statusText(const FolderEntry *entry) {
     }
     if (entry->kind == EntryKind::Directory) {
         if (entry->status == CompareStatus::LeftOnly) {
-            return QStringLiteral("Solo izquierda");
+            return tr("Left only");
         }
         if (entry->status == CompareStatus::RightOnly) {
-            return QStringLiteral("Solo derecha");
+            return tr("Right only");
         }
         const int diffs = entry->totalDiffCount();
         if (diffs == 0) {
-            return QStringLiteral("Igual");
+            return tr("Identical");
         }
         return diffs == 1
-                   ? QStringLiteral("1 diferente")
-                   : QStringLiteral("%1 diferentes").arg(diffs);
+                   ? tr("1 different")
+                   : tr("%1 different").arg(diffs);
     }
 
     switch (entry->status) {
     case CompareStatus::Identical:
-        return QStringLiteral("Igual");
+        return tr("Identical");
     case CompareStatus::Modified:
-        return QStringLiteral("Modificado");
+        return tr("Modified");
     case CompareStatus::LeftOnly:
-        return QStringLiteral("Solo izquierda");
+        return tr("Left only");
     case CompareStatus::RightOnly:
-        return QStringLiteral("Solo derecha");
+        return tr("Right only");
     case CompareStatus::TypeMismatch:
-        return QStringLiteral("Tipo distinto");
+        return tr("Type mismatch");
     case CompareStatus::Error:
-        return QStringLiteral("Error");
+        return tr("Error");
     }
     return {};
 }
@@ -275,19 +275,19 @@ QVariant FolderTreeModel::headerData(int section, Qt::Orientation orientation, i
     }
     switch (section) {
     case ColLeftName:
-        return QStringLiteral("Nombre (Izquierda)");
+        return tr("Name (Left)");
     case ColLeftSize:
-        return QStringLiteral("Tamaño");
+        return tr("Size");
     case ColLeftModified:
-        return QStringLiteral("Modificado");
+        return tr("Modified");
     case ColStatus:
-        return QStringLiteral("Estado");
+        return tr("Status");
     case ColRightName:
-        return QStringLiteral("Nombre (Derecha)");
+        return tr("Name (Right)");
     case ColRightSize:
-        return QStringLiteral("Tamaño");
+        return tr("Size");
     case ColRightModified:
-        return QStringLiteral("Modificado");
+        return tr("Modified");
     }
     return {};
 }

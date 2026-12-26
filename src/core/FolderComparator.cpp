@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QCoreApplication>
 #include <QMap>
 #include <QSet>
 
@@ -89,7 +90,8 @@ bool FolderComparator::filesAreEqualByteByByte(const QString &leftPath,
     QFile leftFile(leftPath);
     if (!leftFile.open(QIODevice::ReadOnly)) {
         if (errorOut) {
-            *errorOut = QStringLiteral("No se pudo abrir '%1': %2").arg(leftPath, leftFile.errorString());
+            *errorOut = QCoreApplication::translate("FolderComparator", "Could not open '%1': %2")
+                            .arg(leftPath, leftFile.errorString());
         }
         return false;
     }
@@ -97,7 +99,8 @@ bool FolderComparator::filesAreEqualByteByByte(const QString &leftPath,
     QFile rightFile(rightPath);
     if (!rightFile.open(QIODevice::ReadOnly)) {
         if (errorOut) {
-            *errorOut = QStringLiteral("No se pudo abrir '%1': %2").arg(rightPath, rightFile.errorString());
+            *errorOut = QCoreApplication::translate("FolderComparator", "Could not open '%1': %2")
+                            .arg(rightPath, rightFile.errorString());
         }
         return false;
     }
@@ -127,12 +130,14 @@ FolderCompareResult FolderComparator::compare(const QString &leftRoot,
     QFileInfo rightFi(result.rightRoot);
 
     if (!leftFi.exists() || !leftFi.isDir()) {
-        result.errorMessage = QStringLiteral("La carpeta izquierda no existe o no es un directorio: %1")
+        result.errorMessage = QCoreApplication::translate("FolderComparator",
+                                                          "Left folder does not exist or is not a directory: %1")
                                   .arg(result.leftRoot);
         return result;
     }
     if (!rightFi.exists() || !rightFi.isDir()) {
-        result.errorMessage = QStringLiteral("La carpeta derecha no existe o no es un directorio: %1")
+        result.errorMessage = QCoreApplication::translate("FolderComparator",
+                                                          "Right folder does not exist or is not a directory: %1")
                                   .arg(result.rightRoot);
         return result;
     }
