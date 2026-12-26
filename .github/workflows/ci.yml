@@ -187,14 +187,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
+          cp comparito_*_amd64.deb comparito-latest-amd64.deb
+          cp Comparito-*.AppImage Comparito-latest-x86_64.AppImage
+          cp Comparito-*-win64-portable.zip Comparito-latest-win64-portable.zip
           ls -lh
-          sha256sum comparito_*_amd64.deb Comparito-*.AppImage Comparito-*-win64-portable.zip > SHA256SUMS.txt
+          sha256sum \
+            comparito_*_amd64.deb \
+            comparito-latest-amd64.deb \
+            Comparito-*.AppImage \
+            Comparito-*-win64-portable.zip > SHA256SUMS.txt
           gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
             || gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --title "Comparito ${GITHUB_REF_NAME}"
           gh release upload "${GITHUB_REF_NAME}" \
             comparito_*_amd64.deb \
+            comparito-latest-amd64.deb \
             Comparito-*.AppImage \
+            Comparito-latest-x86_64.AppImage \
             Comparito-*-win64-portable.zip \
+            Comparito-latest-win64-portable.zip \
             SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
             --clobber
