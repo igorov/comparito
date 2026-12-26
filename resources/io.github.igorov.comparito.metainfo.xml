@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.1.1" date="2026-12-26">
+      <description>
+        <p>Updated About dialog with author link (Igorov), official website, and license, plus automated .deb release uploads.</p>
+        <p xml:lang="es">Diálogo Acerca de actualizado con enlace a Igorov, sitio oficial y licencia, y publicación automática de .deb en Releases.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-26">
       <description>
         <p>Initial public release of Comparito with file and folder comparison.</p>

@@ -57,3 +57,27 @@ jobs:
         with:
           name: comparito-debian-bookworm-amd64
           path: dist/comparito_*_amd64.deb
+
+  publish-release:
+    name: Publicar .deb en GitHub Release
+    needs: build-and-package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Descargar artefacto .deb
+        uses: actions/download-artifact@v4
+        with:
+          name: comparito-debian-bookworm-amd64
+          path: dist
+
+      - name: Adjuntar .deb y SHA-256 al GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum comparito_*_amd64.deb > SHA256SUMS.txt
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
+            || gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --title "Comparito ${GITHUB_REF_NAME}"
+          gh release upload "${GITHUB_REF_NAME}" comparito_*_amd64.deb SHA256SUMS.txt --repo "${GITHUB_REPOSITORY}" --clobber

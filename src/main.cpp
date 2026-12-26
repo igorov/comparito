@@ -12,7 +12,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("comparito"));
     QApplication::setOrganizationName(QStringLiteral("comparito"));
-    QApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QApplication::setApplicationVersion(QStringLiteral("0.1.1"));
     QGuiApplication::setDesktopFileName(QStringLiteral("comparito"));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("comparito"),
                                        QIcon(QStringLiteral(":/icons/comparito.svg"))));
