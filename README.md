@@ -7,6 +7,8 @@ Aplicación de escritorio nativa para comparar archivos y carpetas, desarrollada
 - **Página oficial y descarga rápida (`.deb`):** https://igorov.github.io/comparito/es/
 - **Última versión publicada:** [GitHub Releases](https://github.com/igorov/comparito/releases)
 
+![Demo animada de Comparito](docs/assets/comparito-demo.gif)
+
 ## Requisitos
 
 Entorno objetivo: **Debian 12 (bookworm)** con **KDE Plasma 5.27 / Qt 5.15**.
