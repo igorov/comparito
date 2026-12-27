@@ -8,6 +8,8 @@ Native desktop application for comparing files and folders side by side, built w
 - **Latest release (`.deb`, `AppImage`, Windows `.exe`):** [GitHub Releases](https://github.com/igorov/comparito/releases/latest)
 - **Author:** [Igorov](https://github.com/igorov)
 
+![Animated demo of Comparito](docs/assets/comparito-demo.gif)
+
 ## Features
 
 - **Synchronized dual-tree folder comparison** (master-detail layout with synchronized scrolling, expansion, and selection, plus one-click *Left ↔ Right* file copy with confirmation).
