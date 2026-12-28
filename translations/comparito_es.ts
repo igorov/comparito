@@ -15,22 +15,22 @@
             <translation>Error al leer '%1' para calcular SHA-256</translation>
         </message>
         <message>
-            <location filename="../src/core/DiffEngine.cpp" line="480" />
+            <location filename="../src/core/DiffEngine.cpp" line="613" />
             <source>Could not open binary files for comparison.</source>
             <translation>No se pudieron abrir los archivos binarios para comparar.</translation>
         </message>
         <message>
-            <location filename="../src/core/DiffEngine.cpp" line="534" />
+            <location filename="../src/core/DiffEngine.cpp" line="667" />
             <source>Neither file exists.</source>
             <translation>Ninguno de los dos archivos existe.</translation>
         </message>
         <message>
-            <location filename="../src/core/DiffEngine.cpp" line="588" />
+            <location filename="../src/core/DiffEngine.cpp" line="721" />
             <source>Binary files differ (offset 0x%1)</source>
             <translation>Archivos binarios diferentes (offset 0x%1)</translation>
         </message>
         <message>
-            <location filename="../src/core/DiffEngine.cpp" line="597" />
+            <location filename="../src/core/DiffEngine.cpp" line="730" />
             <source>(No differences)
 </source>
             <translation>(Sin diferencias)
@@ -57,146 +57,329 @@
         </message>
     </context>
     <context>
+        <name>comparito::CodeDiffPane</name>
+        <message>
+            <location filename="../src/ui/CodeDiffPane.cpp" line="377" />
+            <source>Copy selected differing line(s) to Right →</source>
+            <translation>Pasar línea(s) diferente(s) seleccionada(s) a la derecha →</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/CodeDiffPane.cpp" line="378" />
+            <source>← Copy selected differing line(s) to Left</source>
+            <translation>← Pasar línea(s) diferente(s) seleccionada(s) a la izquierda</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/CodeDiffPane.cpp" line="388" />
+            <source>Copy difference block to Right →</source>
+            <translation>Pasar bloque de diferencias a la derecha →</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/CodeDiffPane.cpp" line="389" />
+            <source>← Copy difference block to Left</source>
+            <translation>← Pasar bloque de diferencias a la izquierda</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/CodeDiffPane.cpp" line="476" />
+            <source>Copy this difference block to Right (Alt+Right)</source>
+            <translation>Pasar este bloque de diferencias a la derecha (Alt+Derecha)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/CodeDiffPane.cpp" line="477" />
+            <source>Copy this difference block to Left (Alt+Left)</source>
+            <translation>Pasar este bloque de diferencias a la izquierda (Alt+Izquierda)</translation>
+        </message>
+    </context>
+    <context>
         <name>comparito::DiffViewerWidget</name>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="35" />
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="209" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="52" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="417" />
             <source>Select a file to view differences.</source>
             <translation>Selecciona un archivo para ver sus diferencias.</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="43" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="60" />
             <source>Side by side</source>
             <translation>Lado a lado</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="44" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="61" />
             <source>Unified</source>
             <translation>Unificada</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="46" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="63" />
             <source>Ignore whitespace</source>
             <translation>Ignorar espacios</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="50" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="67" />
             <source>Previous</source>
             <translation>Anterior</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="52" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="69" />
             <source>Previous difference (Shift+F7)</source>
             <translation>Diferencia anterior (Shift+F7)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="60" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="77" />
             <source>Next</source>
             <translation>Siguiente</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="62" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="79" />
             <source>Next difference (F7)</source>
             <translation>Siguiente diferencia (F7)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="77" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="109" />
+            <source>Copy Block →</source>
+            <translation>Pasar bloque →</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="111" />
+            <source>Copy active difference block from Left to Right (Alt+Right)</source>
+            <translation>Pasar bloque activo de diferencias de Izquierda a Derecha (Alt+Derecha)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="114" />
+            <source>Copy Lines →</source>
+            <translation>Pasar líneas →</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="116" />
+            <source>Copy only selected differing line(s) from Left to Right (Alt+Shift+Right)</source>
+            <translation>Pasar solo la(s) línea(s) diferente(s) seleccionada(s) de Izquierda a Derecha (Alt+Shift+Derecha)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="119" />
+            <source>← Copy Lines</source>
+            <translation>← Pasar líneas</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="121" />
+            <source>Copy only selected differing line(s) from Right to Left (Alt+Shift+Left)</source>
+            <translation>Pasar solo la(s) línea(s) diferente(s) seleccionada(s) de Derecha a Izquierda (Alt+Shift+Izquierda)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="124" />
+            <source>← Copy Block</source>
+            <translation>← Pasar bloque</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="126" />
+            <source>Copy active difference block from Right to Left (Alt+Left)</source>
+            <translation>Pasar bloque activo de diferencias de Derecha a Izquierda (Alt+Izquierda)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="129" />
+            <source>Undo</source>
+            <translation>Deshacer</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="131" />
+            <source>Undo edit or line transfer (Ctrl+Z)</source>
+            <translation>Deshacer edición o transferencia de líneas (Ctrl+Z)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="134" />
+            <source>Redo</source>
+            <translation>Rehacer</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="136" />
+            <source>Redo edit or line transfer (Ctrl+Shift+Z)</source>
+            <translation>Rehacer edición o transferencia de líneas (Ctrl+Shift+Z)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="139" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="180" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="205" />
+            <source>Save</source>
+            <translation>Guardar</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="141" />
+            <source>Save modified files to disk (Ctrl+S)</source>
+            <translation>Guardar archivos modificados en disco (Ctrl+S)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="157" />
             <source>No file selected.</source>
             <translation>Sin archivo seleccionado.</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="90" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="174" />
             <source>Left</source>
             <translation>Izquierda</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="104" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="181" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="685" />
+            <source>Save left file</source>
+            <translation>Guardar archivo izquierdo</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="199" />
             <source>Right</source>
             <translation>Derecha</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="138" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="206" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="685" />
+            <source>Save right file</source>
+            <translation>Guardar archivo derecho</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="240" />
             <source>Left Hex Dump:</source>
             <translation>Hexadecimal Izquierda:</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="147" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="249" />
             <source>Right Hex Dump:</source>
             <translation>Hexadecimal Derecha:</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="207" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="415" />
             <source>No selection</source>
             <translation>Sin selección</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="256" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="700" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="709" />
+            <source>Save error</source>
+            <translation>Error al guardar</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="701" />
+            <source>Could not open '%1' for writing:
+%2</source>
+            <translation>No se pudo abrir '%1' para escritura:
+%2</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="710" />
+            <source>Failed to save '%1':
+%2</source>
+            <translation>No se pudo guardar '%1':
+%2</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="762" />
+            <source>Both left and right files have unsaved changes.
+Save changes before continuing?</source>
+            <translation>Tanto el archivo izquierdo como el derecho tienen cambios sin guardar.
+¿Guardar los cambios antes de continuar?</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="764" />
+            <source>The left file has unsaved changes:
+%1
+
+Save changes before continuing?</source>
+            <translation>El archivo izquierdo tiene cambios sin guardar:
+%1
+
+¿Guardar los cambios antes de continuar?</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="765" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="768" />
+            <source>(untitled)</source>
+            <translation>(sin título)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="767" />
+            <source>The right file has unsaved changes:
+%1
+
+Save changes before continuing?</source>
+            <translation>El archivo derecho tiene cambios sin guardar:
+%1
+
+¿Guardar los cambios antes de continuar?</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="773" />
+            <source>Unsaved changes</source>
+            <translation>Cambios sin guardar</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="791" />
+            <source>Left (unsaved)</source>
+            <translation>Izquierda (sin guardar)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="791" />
+            <source>Right (unsaved)</source>
+            <translation>Derecha (sin guardar)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="793" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="794" />
+            <source>%1 (does not exist)</source>
+            <translation>%1 (no existe)</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="881" />
             <source>Error comparing</source>
             <translation>Error al comparar</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="271" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="898" />
             <source>Identical files (%1 lines)</source>
             <translation>Archivos idénticos (%1 líneas)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="274" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="901" />
             <source>Left only (%1 lines)</source>
             <translation>Solo en izquierda (%1 líneas)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="277" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="904" />
             <source>Right only (%1 lines)</source>
             <translation>Solo en derecha (%1 líneas)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="281" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="908" />
             <source>+%1 added, -%2 deleted, ~%3 modified (%4 hunks)</source>
             <translation>+%1 añadidas, -%2 eliminadas, ~%3 modificadas (%4 bloques)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="311" />
-            <source>Left (does not exist)</source>
-            <translation>Izquierda (no existe)</translation>
-        </message>
-        <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="313" />
-            <source>Right (does not exist)</source>
-            <translation>Derecha (no existe)</translation>
-        </message>
-        <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="394" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1043" />
             <source>(no data)</source>
             <translation>(sin datos)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="421" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1070" />
             <source>Binary files are identical</source>
             <translation>Archivos binarios idénticos</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="422" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1071" />
             <source>Binary files differ</source>
             <translation>Archivos binarios diferentes</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="426" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1075" />
             <source>0x%1 (%2 bytes)</source>
             <translation>0x%1 (%2 bytes)</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="429" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1078" />
             <source>None</source>
             <translation>Ninguno</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="432" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1081" />
             <source>&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;&lt;b&gt;Left:&lt;/b&gt; %2 (%3) — SHA-256: &lt;code&gt;%4&lt;/code&gt;&lt;br/&gt;&lt;b&gt;Right:&lt;/b&gt; %5 (%6) — SHA-256: &lt;code&gt;%7&lt;/code&gt;&lt;br/&gt;&lt;b&gt;First differing byte:&lt;/b&gt; %8</source>
             <translation>&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;&lt;b&gt;Izquierda:&lt;/b&gt; %2 (%3) — SHA-256: &lt;code&gt;%4&lt;/code&gt;&lt;br/&gt;&lt;b&gt;Derecha:&lt;/b&gt; %5 (%6) — SHA-256: &lt;code&gt;%7&lt;/code&gt;&lt;br/&gt;&lt;b&gt;Primer byte distinto:&lt;/b&gt; %8</translation>
         </message>
         <message>
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="437" />
-            <location filename="../src/ui/DiffViewerWidget.cpp" line="440" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1086" />
+            <location filename="../src/ui/DiffViewerWidget.cpp" line="1089" />
             <source>missing</source>
             <translation>no existe</translation>
         </message>
@@ -260,7 +443,7 @@
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="57" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="361" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="363" />
             <source>Select left folder</source>
             <translation>Seleccionar carpeta izquierda</translation>
         </message>
@@ -276,7 +459,7 @@
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="72" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="370" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="372" />
             <source>Select right folder</source>
             <translation>Seleccionar carpeta derecha</translation>
         </message>
@@ -297,7 +480,7 @@
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="82" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="418" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="420" />
             <source>Compare</source>
             <translation>Comparar</translation>
         </message>
@@ -313,25 +496,25 @@
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="107" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="525" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="531" />
             <source>Modified (0)</source>
             <translation>Modificados (0)</translation>
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="108" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="526" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="532" />
             <source>Left only (0)</source>
             <translation>Solo Izq. (0)</translation>
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="109" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="527" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="533" />
             <source>Right only (0)</source>
             <translation>Solo Der. (0)</translation>
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="110" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="528" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="534" />
             <source>Identical (0)</source>
             <translation>Iguales (0)</translation>
         </message>
@@ -357,158 +540,164 @@
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="167" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="323" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="325" />
             <source>Left folder</source>
             <translation>Carpeta izquierda</translation>
         </message>
         <message>
             <location filename="../src/ui/FolderCompareWidget.cpp" line="195" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="325" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="327" />
             <source>Right folder</source>
             <translation>Carpeta derecha</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="415" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="417" />
             <source>Cancel</source>
             <translation>Cancelar</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="433" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="439" />
             <source>Select both folders before comparing.</source>
             <translation>Selecciona ambas carpetas antes de comparar.</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="444" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="450" />
             <source>Scanning folders...</source>
             <translation>Escaneando carpetas...</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="447" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="453" />
             <source>Scanning...</source>
             <translation>Escaneando...</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="474" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="480" />
             <source>Scanned %1 items — %2</source>
             <translation>Analizados %1 elementos — %2</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="491" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="497" />
             <source>Error comparing folders</source>
             <translation>Error al comparar carpetas</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="507" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="513" />
             <source>Comparison cancelled (partial results): %1 different, %2 identical</source>
             <translation>Comparación cancelada (resultados parciales): %1 diferentes, %2 iguales</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="510" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="516" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="648" />
             <source>Ready: %1 modified, %2 left only, %3 right only, %4 identical</source>
             <translation>Listo: %1 modificados, %2 solo izq., %3 solo der., %4 iguales</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="519" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="525" />
             <source>Click a file in either pane to see what changed.</source>
             <translation>Haz clic en un archivo de cualquiera de los dos paneles para ver qué cambió.</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="531" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="537" />
             <source>Modified (%1)</source>
             <translation>Modificados (%1)</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="532" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="538" />
             <source>Left only (%1)</source>
             <translation>Solo Izq. (%1)</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="533" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="539" />
             <source>Right only (%1)</source>
             <translation>Solo Der. (%1)</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="534" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="540" />
             <source>Identical (%1)</source>
             <translation>Iguales (%1)</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="585" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="654" />
+            <source>Saved: %1</source>
+            <translation>Guardado: %1</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="702" />
             <source>Folder: %1
 %2 modified, %3 left only, %4 right only, %5 identical</source>
             <translation>Carpeta: %1
 %2 modificados, %3 solo izquierda, %4 solo derecha, %5 iguales</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="595" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="712" />
             <source>Type conflict at '%1': one side is a file and the other is a folder or symlink.</source>
             <translation>Conflicto de tipo en '%1': un lado es archivo y el otro es carpeta o enlace.</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="650" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="768" />
             <source>Overwrite '%1' with the version from the other side?</source>
             <translation>¿Sobrescribir '%1' con la versión del otro lado?</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="651" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="769" />
             <source>Copy '%1' to '%2'?</source>
             <translation>¿Copiar '%1' hacia '%2'?</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="653" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="771" />
             <source>Confirm copy</source>
             <translation>Confirmar copia</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="660" />
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="666" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="778" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="784" />
             <source>Error</source>
             <translation>Error</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="661" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="779" />
             <source>Could not replace destination file:
 %1</source>
             <translation>No se pudo reemplazar el archivo destino:
 %1</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="667" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="785" />
             <source>Could not copy '%1' to '%2'.</source>
             <translation>No se pudo copiar '%1' a '%2'.</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="671" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="789" />
             <source>Copied: %1</source>
             <translation>Copiado: %1</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="696" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="814" />
             <source>Open diff in new tab</source>
             <translation>Abrir diff en pestaña nueva</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="705" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="824" />
             <source>Copy Left → Right</source>
             <translation>Copiar Izquierda → Derecha</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="712" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="831" />
             <source>Copy Right → Left</source>
             <translation>Copiar Derecha → Izquierda</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="722" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="841" />
             <source>Open left folder in file manager</source>
             <translation>Abrir carpeta izquierda en gestor</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="732" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="851" />
             <source>Open right folder in file manager</source>
             <translation>Abrir carpeta derecha en gestor</translation>
         </message>
         <message>
-            <location filename="../src/ui/FolderCompareWidget.cpp" line="742" />
+            <location filename="../src/ui/FolderCompareWidget.cpp" line="861" />
             <source>Copy relative path</source>
             <translation>Copiar ruta relativa</translation>
         </message>
@@ -516,68 +705,68 @@
     <context>
         <name>comparito::FolderTreeModel</name>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="94" />
-            <location filename="../src/models/FolderTreeModel.cpp" line="114" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="110" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="130" />
             <source>Left only</source>
             <translation>Solo izquierda</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="97" />
-            <location filename="../src/models/FolderTreeModel.cpp" line="116" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="113" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="132" />
             <source>Right only</source>
             <translation>Solo derecha</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="101" />
-            <location filename="../src/models/FolderTreeModel.cpp" line="110" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="117" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="126" />
             <source>Identical</source>
             <translation>Igual</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="104" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="120" />
             <source>1 different</source>
             <translation>1 diferente</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="105" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="121" />
             <source>%1 different</source>
             <translation>%1 diferentes</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="112" />
-            <location filename="../src/models/FolderTreeModel.cpp" line="282" />
-            <location filename="../src/models/FolderTreeModel.cpp" line="290" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="128" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="298" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="306" />
             <source>Modified</source>
             <translation>Modificado</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="118" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="134" />
             <source>Type mismatch</source>
             <translation>Tipo distinto</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="120" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="136" />
             <source>Error</source>
             <translation>Error</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="278" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="294" />
             <source>Name (Left)</source>
             <translation>Nombre (Izquierda)</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="280" />
-            <location filename="../src/models/FolderTreeModel.cpp" line="288" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="296" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="304" />
             <source>Size</source>
             <translation>Tamaño</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="284" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="300" />
             <source>Status</source>
             <translation>Estado</translation>
         </message>
         <message>
-            <location filename="../src/models/FolderTreeModel.cpp" line="286" />
+            <location filename="../src/models/FolderTreeModel.cpp" line="302" />
             <source>Name (Right)</source>
             <translation>Nombre (Derecha)</translation>
         </message>
@@ -616,76 +805,116 @@
         </message>
         <message>
             <location filename="../src/ui/MainWindow.cpp" line="89" />
+            <source>&amp;Save changes</source>
+            <translation>&amp;Guardar cambios</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="98" />
             <source>&amp;Reload comparison</source>
             <translation>&amp;Recargar comparación</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="94" />
+            <location filename="../src/ui/MainWindow.cpp" line="103" />
             <source>&amp;Close tab</source>
             <translation>&amp;Cerrar pestaña</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="102" />
+            <location filename="../src/ui/MainWindow.cpp" line="111" />
             <source>&amp;Language</source>
             <translation>&amp;Idioma</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="119" />
+            <location filename="../src/ui/MainWindow.cpp" line="128" />
             <source>System default</source>
             <translation>Predeterminado del sistema</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="126" />
+            <location filename="../src/ui/MainWindow.cpp" line="135" />
             <source>&amp;Quit</source>
             <translation>&amp;Salir</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="130" />
+            <location filename="../src/ui/MainWindow.cpp" line="139" />
+            <source>&amp;Edit</source>
+            <translation>&amp;Editar</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="142" />
+            <source>&amp;Undo</source>
+            <translation>&amp;Deshacer</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="151" />
+            <source>&amp;Redo</source>
+            <translation>&amp;Rehacer</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="162" />
+            <source>Copy difference block Left → Right</source>
+            <translation>Pasar bloque de diferencias Izquierda → Derecha</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="171" />
+            <source>Copy difference block Right → Left</source>
+            <translation>Pasar bloque de diferencias Derecha → Izquierda</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="179" />
+            <source>Copy selected differing lines Left → Right</source>
+            <translation>Pasar líneas diferentes seleccionadas Izquierda → Derecha</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="187" />
+            <source>Copy selected differing lines Right → Left</source>
+            <translation>Pasar líneas diferentes seleccionadas Derecha → Izquierda</translation>
+        </message>
+        <message>
+            <location filename="../src/ui/MainWindow.cpp" line="195" />
             <source>&amp;Navigate</source>
             <translation>&amp;Navegar</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="133" />
+            <location filename="../src/ui/MainWindow.cpp" line="198" />
             <source>&amp;Next difference</source>
             <translation>&amp;Siguiente diferencia</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="138" />
+            <location filename="../src/ui/MainWindow.cpp" line="203" />
             <source>&amp;Previous difference</source>
             <translation>Diferencia &amp;anterior</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="145" />
+            <location filename="../src/ui/MainWindow.cpp" line="210" />
             <source>&amp;Filter tree...</source>
             <translation>&amp;Filtrar árbol...</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="149" />
+            <location filename="../src/ui/MainWindow.cpp" line="214" />
             <source>&amp;Help</source>
             <translation>A&amp;yuda</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="151" />
+            <location filename="../src/ui/MainWindow.cpp" line="216" />
             <source>About &amp;Comparito</source>
             <translation>Acerca de &amp;Comparito</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="232" />
+            <location filename="../src/ui/MainWindow.cpp" line="322" />
             <source>Language changed</source>
             <translation>Idioma actualizado</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="233" />
+            <location filename="../src/ui/MainWindow.cpp" line="323" />
             <source>Please restart Comparito to apply the selected language.</source>
             <translation>Reinicia Comparito para aplicar el idioma seleccionado.</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="239" />
+            <location filename="../src/ui/MainWindow.cpp" line="329" />
             <source>About Comparito</source>
             <translation>Acerca de Comparito</translation>
         </message>
         <message>
-            <location filename="../src/ui/MainWindow.cpp" line="240" />
+            <location filename="../src/ui/MainWindow.cpp" line="330" />
             <source>&lt;h3&gt;Comparito %1&lt;/h3&gt;&lt;p&gt;Native desktop application for comparing files and folders in &lt;b&gt;C++20 + Qt 5.15 Widgets&lt;/b&gt; (KDE Plasma 5 / Breeze).&lt;/p&gt;&lt;p&gt;Includes a Myers diff engine with intra-line highlighting, SHA-256 binary comparison, and asynchronous recursive scanning.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Author:&lt;/b&gt; &lt;a href="https://github.com/igorov"&gt;Igorov&lt;/a&gt;&lt;br/&gt;&lt;b&gt;Website:&lt;/b&gt; &lt;a href="https://igorov.github.io/comparito/"&gt;https://igorov.github.io/comparito/&lt;/a&gt;&lt;br/&gt;&lt;b&gt;License:&lt;/b&gt; GNU AGPL-3.0&lt;/p&gt;</source>
             <translation>&lt;h3&gt;Comparito %1&lt;/h3&gt;&lt;p&gt;Aplicación nativa de escritorio para comparación de archivos y carpetas en &lt;b&gt;C++20 + Qt 5.15 Widgets&lt;/b&gt; (KDE Plasma 5 / Breeze).&lt;/p&gt;&lt;p&gt;Incluye motor de diferencias Myers con resaltado intra-línea, comparación binaria con SHA-256 y exploración recursiva en segundo plano.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Autor:&lt;/b&gt; &lt;a href="https://github.com/igorov"&gt;Igorov&lt;/a&gt;&lt;br/&gt;&lt;b&gt;Página oficial:&lt;/b&gt; &lt;a href="https://igorov.github.io/comparito/"&gt;https://igorov.github.io/comparito/&lt;/a&gt;&lt;br/&gt;&lt;b&gt;Licencia:&lt;/b&gt; GNU AGPL-3.0&lt;/p&gt;</translation>
         </message>

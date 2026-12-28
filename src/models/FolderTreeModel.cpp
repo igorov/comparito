@@ -23,6 +23,22 @@ void FolderTreeModel::clear() {
     endResetModel();
 }
 
+void FolderTreeModel::notifyEntryUpdated(FolderEntry *entry) {
+    if (!m_root || !entry) {
+        return;
+    }
+    FolderEntry *cur = entry;
+    while (cur && cur != m_root.get()) {
+        const int row = cur->rowInParent();
+        if (row >= 0) {
+            const QModelIndex leftIdx = createIndex(row, 0, cur);
+            const QModelIndex rightIdx = createIndex(row, ColumnCount - 1, cur);
+            emit dataChanged(leftIdx, rightIdx);
+        }
+        cur = cur->parent;
+    }
+}
+
 FolderEntry *FolderTreeModel::entryFromIndex(const QModelIndex &index) const {
     if (!index.isValid()) {
         return nullptr;

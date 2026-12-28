@@ -85,6 +85,15 @@ void MainWindow::setupMenusAndShortcuts() {
 
     fileMenu->addSeparator();
 
+    auto *saveAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save")),
+                                        tr("&Save changes"));
+    saveAct->setShortcut(QKeySequence::Save);
+    connect(saveAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->saveAllModified();
+        }
+    });
+
     auto *refreshAct = fileMenu->addAction(QIcon::fromTheme(QStringLiteral("view-refresh")),
                                            tr("&Reload comparison"));
     refreshAct->setShortcut(QKeySequence::Refresh);
@@ -127,6 +136,62 @@ void MainWindow::setupMenusAndShortcuts() {
     quitAct->setShortcut(QKeySequence::Quit);
     connect(quitAct, &QAction::triggered, this, &QWidget::close);
 
+    QMenu *editMenu = menuBar()->addMenu(tr("&Edit"));
+
+    auto *undoAct = editMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-undo")),
+                                        tr("&Undo"));
+    undoAct->setShortcut(QKeySequence::Undo);
+    connect(undoAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->undoEdit();
+        }
+    });
+
+    auto *redoAct = editMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-redo")),
+                                        tr("&Redo"));
+    redoAct->setShortcut(QKeySequence::Redo);
+    connect(redoAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->redoEdit();
+        }
+    });
+
+    editMenu->addSeparator();
+
+    auto *copyBlockRightAct = editMenu->addAction(QIcon::fromTheme(QStringLiteral("go-next")),
+                                                  tr("Copy difference block Left → Right"));
+    copyBlockRightAct->setShortcut(QKeySequence(QStringLiteral("Alt+Right")));
+    connect(copyBlockRightAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->copyActiveHunkLeftToRight();
+        }
+    });
+
+    auto *copyBlockLeftAct = editMenu->addAction(QIcon::fromTheme(QStringLiteral("go-previous")),
+                                                 tr("Copy difference block Right → Left"));
+    copyBlockLeftAct->setShortcut(QKeySequence(QStringLiteral("Alt+Left")));
+    connect(copyBlockLeftAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->copyActiveHunkRightToLeft();
+        }
+    });
+
+    auto *copyLinesRightAct = editMenu->addAction(tr("Copy selected differing lines Left → Right"));
+    copyLinesRightAct->setShortcut(QKeySequence(QStringLiteral("Alt+Shift+Right")));
+    connect(copyLinesRightAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->copySelectedLinesLeftToRight();
+        }
+    });
+
+    auto *copyLinesLeftAct = editMenu->addAction(tr("Copy selected differing lines Right → Left"));
+    copyLinesLeftAct->setShortcut(QKeySequence(QStringLiteral("Alt+Shift+Left")));
+    connect(copyLinesLeftAct, &QAction::triggered, this, [this]() {
+        if (auto *v = activeDiffViewer()) {
+            v->copySelectedLinesRightToLeft();
+        }
+    });
+
     QMenu *navMenu = menuBar()->addMenu(tr("&Navigate"));
 
     auto *nextDiffAct = navMenu->addAction(QIcon::fromTheme(QStringLiteral("go-down")),
@@ -162,20 +227,45 @@ void MainWindow::openFileComparison(const QString &leftPath, const QString &righ
     m_fileWidget->setFiles(leftPath, rightPath, true);
 }
 
+DiffViewerWidget *MainWindow::activeDiffViewer() const {
+    QWidget *current = m_tabs->currentWidget();
+    if (current == m_folderWidget) {
+        return m_folderWidget->diffViewer();
+    }
+    if (current == m_fileWidget) {
+        return m_fileWidget->diffViewer();
+    }
+    return qobject_cast<DiffViewerWidget *>(current);
+}
+
 void MainWindow::onOpenFileInNewTab(const QString &leftPath,
                                     const QString &rightPath,
                                     const QString &title) {
     auto *viewer = new DiffViewerWidget(this);
-    viewer->compareFiles(leftPath, rightPath);
+    viewer->compareFiles(leftPath, rightPath, false);
     const int idx = m_tabs->addTab(viewer, QIcon::fromTheme(QStringLiteral("text-x-patch")), title);
     m_tabs->setCurrentIndex(idx);
+
+    connect(viewer, &DiffViewerWidget::dirtyStateChanged, this, [this, viewer, title](bool dirty) {
+        const int tabIdx = m_tabs->indexOf(viewer);
+        if (tabIdx >= 0) {
+            m_tabs->setTabText(tabIdx, dirty ? (QStringLiteral("* ") + title) : title);
+        }
+    });
+    connect(viewer, &DiffViewerWidget::filesSaved,
+            m_folderWidget, &FolderCompareWidget::refreshSavedPaths);
 }
 
 void MainWindow::onCloseTab(int index) {
     if (index <= 1) {
-        return; // Proteger las dos pestañas fijas
+        return; // Protect the two fixed tabs
     }
     QWidget *w = m_tabs->widget(index);
+    if (auto *viewer = qobject_cast<DiffViewerWidget *>(w)) {
+        if (!viewer->confirmSaveOrDiscard()) {
+            return;
+        }
+    }
     m_tabs->removeTab(index);
     if (w) {
         w->deleteLater();
@@ -271,6 +361,24 @@ void MainWindow::saveWindowState() {
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
+    if (m_folderWidget && m_folderWidget->diffViewer() &&
+        !m_folderWidget->diffViewer()->confirmSaveOrDiscard()) {
+        event->ignore();
+        return;
+    }
+    if (m_fileWidget && m_fileWidget->diffViewer() &&
+        !m_fileWidget->diffViewer()->confirmSaveOrDiscard()) {
+        event->ignore();
+        return;
+    }
+    for (int i = 2; i < m_tabs->count(); ++i) {
+        if (auto *viewer = qobject_cast<DiffViewerWidget *>(m_tabs->widget(i))) {
+            if (!viewer->confirmSaveOrDiscard()) {
+                event->ignore();
+                return;
+            }
+        }
+    }
     saveWindowState();
     QMainWindow::closeEvent(event);
 }

@@ -20,6 +20,7 @@ public:
     void compareNow();
     void navigateNextDiff();
     void navigatePreviousDiff();
+    DiffViewerWidget *diffViewer() const { return m_diffViewer; }
 
 private slots:
     void browseLeftFile();
