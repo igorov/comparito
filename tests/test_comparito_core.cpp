@@ -136,6 +136,103 @@ private slots:
         QCOMPARE(res.root->rightOnlyCount, 1);
         QCOMPARE(res.root->totalDiffCount(), 3);
     }
+
+    void testApplyDiffRowsSingleLineAndHunk() {
+        // Multi-line replace hunk: transfer ONLY the middle differing line
+        const QStringList left = {
+            QStringLiteral("header"),
+            QStringLiteral("left_1"),
+            QStringLiteral("left_2"),
+            QStringLiteral("left_3"),
+            QStringLiteral("footer")
+        };
+        const QStringList right = {
+            QStringLiteral("header"),
+            QStringLiteral("right_1"),
+            QStringLiteral("right_2"),
+            QStringLiteral("right_3"),
+            QStringLiteral("footer")
+        };
+
+        const FileDiffResult diff = DiffEngine::compareTextLines(left, right);
+        QCOMPARE(diff.hunks.size(), 1);
+        QCOMPARE(diff.hunks[0].startRow, 1);
+        QCOMPARE(diff.hunks[0].rowCount, 3);
+        QCOMPARE(DiffEngine::hunkIndexForRow(diff, 0), -1);
+        QCOMPARE(DiffEngine::hunkIndexForRow(diff, 2), 0);
+
+        // Transfer only row 2 (left_2 -> right_2), leaving right_1 and right_3 intact
+        const QStringList updatedRight = DiffEngine::applyDiffRows(
+            diff, left, right, 2, 2, MergeDirection::LeftToRight);
+        const QStringList expectedRight = {
+            QStringLiteral("header"),
+            QStringLiteral("right_1"),
+            QStringLiteral("left_2"),
+            QStringLiteral("right_3"),
+            QStringLiteral("footer")
+        };
+        QCOMPARE(updatedRight, expectedRight);
+
+        // Transfer entire hunk Right -> Left
+        const QStringList updatedLeft = DiffEngine::applyDiffRows(
+            diff, left, right, 1, 3, MergeDirection::RightToLeft);
+        QCOMPARE(updatedLeft, right);
+    }
+
+    void testApplyDiffRowsInsertIntoFillerAndDelete() {
+        // Pure insertion of 3 lines on Left (Right has alignment fillers)
+        const QStringList left = {
+            QStringLiteral("start"),
+            QStringLiteral("ins_A"),
+            QStringLiteral("ins_B"),
+            QStringLiteral("ins_C"),
+            QStringLiteral("end")
+        };
+        const QStringList right = {
+            QStringLiteral("start"),
+            QStringLiteral("end")
+        };
+
+        const FileDiffResult diff = DiffEngine::compareTextLines(left, right);
+        QCOMPARE(diff.rows.size(), 5);
+
+        // Pick ONLY the middle inserted line (row 2 = "ins_B") and copy Left -> Right
+        const QStringList rightWithMiddle = DiffEngine::applyDiffRows(
+            diff, left, right, 2, 2, MergeDirection::LeftToRight);
+        const QStringList expectedMiddle = {
+            QStringLiteral("start"),
+            QStringLiteral("ins_B"),
+            QStringLiteral("end")
+        };
+        QCOMPARE(rightWithMiddle, expectedMiddle);
+
+        // Copy Right (empty filler at row 2) -> Left: deletes ONLY "ins_B" from Left!
+        const QStringList leftWithoutMiddle = DiffEngine::applyDiffRows(
+            diff, left, right, 2, 2, MergeDirection::RightToLeft);
+        const QStringList expectedWithoutMiddle = {
+            QStringLiteral("start"),
+            QStringLiteral("ins_A"),
+            QStringLiteral("ins_C"),
+            QStringLiteral("end")
+        };
+        QCOMPARE(leftWithoutMiddle, expectedWithoutMiddle);
+    }
+
+    void testDetectAndEncodeLineEndings() {
+        bool crlf = false;
+        bool trailing = false;
+        DiffEngine::detectTextFormat(QByteArray("a\r\nb\r\n"), crlf, trailing);
+        QVERIFY(crlf);
+        QVERIFY(trailing);
+        QCOMPARE(DiffEngine::encodeLines({QStringLiteral("a"), QStringLiteral("b")}, crlf, trailing),
+                 QByteArray("a\r\nb\r\n"));
+
+        DiffEngine::detectTextFormat(QByteArray("x\ny"), crlf, trailing);
+        QVERIFY(!crlf);
+        QVERIFY(!trailing);
+        QCOMPARE(DiffEngine::encodeLines({QStringLiteral("x"), QStringLiteral("y")}, crlf, trailing),
+                 QByteArray("x\ny"));
+    }
 };
 
 QTEST_MAIN(TestComparitoCore)

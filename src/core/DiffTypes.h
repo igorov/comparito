@@ -15,6 +15,11 @@ enum class DiffOp {
     Replace
 };
 
+enum class MergeDirection {
+    LeftToRight,
+    RightToLeft
+};
+
 struct InlineSpan {
     int start = 0;
     int length = 0;

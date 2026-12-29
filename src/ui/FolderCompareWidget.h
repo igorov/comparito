@@ -42,6 +42,8 @@ public:
     QString leftRoot() const;
     QString rightRoot() const;
     QSplitter *mainSplitter() const { return m_splitter; }
+    DiffViewerWidget *diffViewer() const { return m_diffViewer; }
+    void refreshSavedPaths(const QString &leftPath, const QString &rightPath);
 
 signals:
     void openFileInNewTabRequested(const QString &leftPath, const QString &rightPath, const QString &title);
@@ -68,6 +70,8 @@ private:
     void setBusy(bool busy);
     void copyFileSide(FolderEntry *entry, bool leftToRight);
     void showEntryDetail(FolderEntry *entry);
+    void refreshEntryAfterSave(FolderEntry *entry);
+    QString resolvedEntryPath(const FolderEntry *entry, bool leftSide) const;
     FolderCompareOptions buildOptions() const;
 
     QLineEdit *m_leftEdit = nullptr;
@@ -95,6 +99,7 @@ private:
     FolderTreeModel *m_model = nullptr;
     FolderFilterProxyModel *m_proxy = nullptr;
     DiffViewerWidget *m_diffViewer = nullptr;
+    FolderEntry *m_activeEntry = nullptr;
 
     bool m_syncingScroll = false;
     bool m_syncingExpand = false;

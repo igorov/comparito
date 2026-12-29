@@ -28,6 +28,7 @@ public:
 
     void setRootEntry(std::unique_ptr<FolderEntry> root);
     void clear();
+    void notifyEntryUpdated(FolderEntry *entry);
 
     FolderEntry *entryFromIndex(const QModelIndex &index) const;
     FolderEntry *rootEntry() const;

@@ -1,17 +1,42 @@
 #include "ui/CodeDiffPane.h"
 
+#include <QAction>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QFontDatabase>
+#include <QHelpEvent>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPalette>
+#include <QScrollBar>
 #include <QTextBlock>
+#include <QTextBlockUserData>
+#include <QToolTip>
+
+#include <algorithm>
 
 namespace comparito {
+
+namespace {
+
+class DiffBlockData : public QTextBlockUserData {
+public:
+    explicit DiffBlockData(bool filler) : isFiller(filler) {}
+    bool isFiller = false;
+};
+
+constexpr int kActionLanePx = 20;
+
+} // namespace
 
 class CodeDiffPane::LineNumberArea : public QWidget {
 public:
     explicit LineNumberArea(CodeDiffPane *pane)
-        : QWidget(pane), m_pane(pane) {}
+        : QWidget(pane), m_pane(pane) {
+        setMouseTracking(true);
+    }
 
     QSize sizeHint() const override {
         return QSize(m_pane->lineNumberAreaWidth(), 0);
@@ -22,6 +47,38 @@ protected:
         m_pane->lineNumberAreaPaintEvent(event);
     }
 
+    void mouseMoveEvent(QMouseEvent *event) override {
+        m_pane->handleGutterMouseMove(event->pos());
+        QWidget::mouseMoveEvent(event);
+    }
+
+    void leaveEvent(QEvent *event) override {
+        m_pane->handleGutterMouseLeave();
+        QWidget::leaveEvent(event);
+    }
+
+    void mousePressEvent(QMouseEvent *event) override {
+        if (event->button() == Qt::LeftButton) {
+            m_pane->handleGutterClick(event->pos());
+        }
+        QWidget::mousePressEvent(event);
+    }
+
+    bool event(QEvent *event) override {
+        if (event->type() == QEvent::ToolTip) {
+            auto *helpEvent = static_cast<QHelpEvent *>(event);
+            const QString tip = m_pane->gutterToolTipAt(helpEvent->pos());
+            if (!tip.isEmpty()) {
+                QToolTip::showText(helpEvent->globalPos(), tip, this);
+            } else {
+                QToolTip::hideText();
+                event->ignore();
+            }
+            return true;
+        }
+        return QWidget::event(event);
+    }
+
 private:
     CodeDiffPane *m_pane;
 };
@@ -30,7 +87,7 @@ CodeDiffPane::CodeDiffPane(Side side, QWidget *parent)
     : QPlainTextEdit(parent),
       m_side(side),
       m_lineNumberArea(new LineNumberArea(this)) {
-    setReadOnly(true);
+    setReadOnly(side == Side::Unified);
     setLineWrapMode(QPlainTextEdit::NoWrap);
     setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     setCenterOnScroll(false);
@@ -39,12 +96,27 @@ CodeDiffPane::CodeDiffPane(Side side, QWidget *parent)
             this, &CodeDiffPane::updateLineNumberAreaWidth);
     connect(this, &CodeDiffPane::updateRequest,
             this, &CodeDiffPane::updateLineNumberArea);
+    connect(document(), &QTextDocument::contentsChanged, this, [this]() {
+        if (!m_updatingProgrammatically && !isReadOnly()) {
+            emit userTextEdited();
+        }
+    });
 
     updateLineNumberAreaWidth(0);
 }
 
+void CodeDiffPane::setEditableMode(bool editable) {
+    setReadOnly(!editable || m_side == Side::Unified);
+    updateLineNumberAreaWidth(blockCount());
+    m_lineNumberArea->update();
+}
+
+int CodeDiffPane::actionLaneWidth() const {
+    return (!isReadOnly() && m_side != Side::Unified) ? kActionLanePx : 0;
+}
+
 int CodeDiffPane::lineNumberAreaWidth() const {
-    int maxLine = 1;
+    int maxLine = std::max(1, blockCount());
     for (const auto &info : m_lineInfos) {
         if (info.lineNumber > maxLine) {
             maxLine = info.lineNumber;
@@ -56,7 +128,7 @@ int CodeDiffPane::lineNumberAreaWidth() const {
         ++digits;
     }
     digits = std::max(digits, 3);
-    return 12 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * digits;
+    return 12 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * digits + actionLaneWidth();
 }
 
 void CodeDiffPane::updateLineNumberAreaWidth(int) {
@@ -82,15 +154,146 @@ void CodeDiffPane::resizeEvent(QResizeEvent *event) {
 
 void CodeDiffPane::setDiffContent(const QString &plainText,
                                   const QVector<PaneLineInfo> &lineInfos) {
+    m_updatingProgrammatically = true;
     m_lineInfos = lineInfos;
     m_activeHunkStart = -1;
     m_activeHunkCount = 0;
+    m_hoveredHunkIndex = -1;
 
     setPlainText(plainText);
+
+    QTextBlock block = document()->firstBlock();
+    int row = 0;
+    while (block.isValid()) {
+        const bool filler = (row < m_lineInfos.size()) ? m_lineInfos[row].isFiller : false;
+        block.setUserData(new DiffBlockData(filler));
+        block = block.next();
+        ++row;
+    }
+
     updateLineNumberAreaWidth(blockCount());
     applyHighlights();
     viewport()->update();
     m_lineNumberArea->update();
+    m_updatingProgrammatically = false;
+}
+
+QStringList CodeDiffPane::extractRealLines() const {
+    QStringList lines;
+    QTextBlock block = document()->firstBlock();
+    // An empty QTextDocument still has 1 empty block; check if entirely empty with filler/empty doc
+    if (document()->blockCount() == 1 && block.text().isEmpty()) {
+        const auto *data = static_cast<const DiffBlockData *>(block.userData());
+        if (data && data->isFiller) {
+            return {};
+        }
+        if (m_lineInfos.isEmpty()) {
+            return {};
+        }
+    }
+
+    while (block.isValid()) {
+        const auto *data = static_cast<const DiffBlockData *>(block.userData());
+        if (data && data->isFiller && block.text().isEmpty()) {
+            block = block.next();
+            continue;
+        }
+        lines.append(block.text());
+        block = block.next();
+    }
+    return lines;
+}
+
+void CodeDiffPane::captureLogicalCursor(int &realLineIndexOut,
+                                        int &columnOut,
+                                        int &visualRowOut) const {
+    const QTextCursor c = textCursor();
+    const QTextBlock target = c.block();
+    visualRowOut = target.blockNumber();
+    columnOut = c.positionInBlock();
+
+    int realIdx = 0;
+    QTextBlock block = document()->firstBlock();
+    while (block.isValid() && block != target) {
+        const auto *data = static_cast<const DiffBlockData *>(block.userData());
+        if (!(data && data->isFiller && block.text().isEmpty())) {
+            ++realIdx;
+        }
+        block = block.next();
+    }
+    realLineIndexOut = realIdx;
+}
+
+void CodeDiffPane::restoreLogicalCursor(int realLineIndex,
+                                        int column,
+                                        int oldVisualRow,
+                                        int oldScrollValue) {
+    QTextBlock chosen = document()->firstBlock();
+    int seenReal = 0;
+    QTextBlock block = document()->firstBlock();
+    while (block.isValid()) {
+        const auto *data = static_cast<const DiffBlockData *>(block.userData());
+        const bool skipped = (data && data->isFiller && block.text().isEmpty());
+        if (!skipped) {
+            chosen = block;
+            if (seenReal == realLineIndex) {
+                break;
+            }
+            ++seenReal;
+        }
+        block = block.next();
+    }
+
+    if (!chosen.isValid()) {
+        chosen = document()->lastBlock();
+    }
+
+    const int newVisualRow = chosen.blockNumber();
+    const int maxCol = std::max(0, chosen.length() - 1);
+    QTextCursor cursor(chosen);
+    cursor.setPosition(chosen.position() + std::clamp(column, 0, maxCol));
+
+    m_updatingProgrammatically = true;
+    setTextCursor(cursor);
+    if (verticalScrollBar()) {
+        const int adjusted = std::max(0, oldScrollValue + (newVisualRow - oldVisualRow));
+        verticalScrollBar()->setValue(adjusted);
+    }
+    m_updatingProgrammatically = false;
+}
+
+void CodeDiffPane::selectedRowRange(int &startRowOut, int &endRowOut) const {
+    const QTextCursor c = textCursor();
+    if (!c.hasSelection()) {
+        startRowOut = c.blockNumber();
+        endRowOut = startRowOut;
+        return;
+    }
+    const QTextBlock bStart = document()->findBlock(c.selectionStart());
+    const QTextBlock bEnd = document()->findBlock(c.selectionEnd());
+    startRowOut = bStart.isValid() ? bStart.blockNumber() : 0;
+    endRowOut = bEnd.isValid() ? bEnd.blockNumber() : startRowOut;
+    if (endRowOut > startRowOut && c.selectionEnd() == bEnd.position()) {
+        --endRowOut;
+    }
+}
+
+bool CodeDiffPane::rangeHasDifferences(int startRow, int endRow) const {
+    const int r1 = std::max(0, std::min(startRow, endRow));
+    const int r2 = std::min(m_lineInfos.size() - 1, std::max(startRow, endRow));
+    for (int r = r1; r <= r2; ++r) {
+        if (m_lineInfos[r].op != DiffOp::Equal) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int CodeDiffPane::hunkAtRow(int row) const {
+    if (row < 0 || row >= m_lineInfos.size()) {
+        return -1;
+    }
+    return m_lineInfos[row].hunkIndex;
 }
 
 void CodeDiffPane::setActiveHunkRange(int startRow, int rowCount) {
@@ -115,6 +318,163 @@ void CodeDiffPane::scrollToRow(int row) {
     QTextCursor cursor(block);
     setTextCursor(cursor);
     centerCursor();
+}
+
+void CodeDiffPane::keyPressEvent(QKeyEvent *event) {
+    if (event->matches(QKeySequence::Save)) {
+        emit saveRequested();
+        event->accept();
+        return;
+    }
+    if (!isReadOnly()) {
+        if (event->matches(QKeySequence::Undo)) {
+            emit undoRequested();
+            event->accept();
+            return;
+        }
+        if (event->matches(QKeySequence::Redo)) {
+            emit redoRequested();
+            event->accept();
+            return;
+        }
+
+        // If user presses Enter or types a character on an alignment filler block, promote it to a real line
+        if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter ||
+            (!event->text().isEmpty() && event->text().at(0).isPrint())) {
+            QTextBlock cur = textCursor().block();
+            if (auto *data = static_cast<DiffBlockData *>(cur.userData())) {
+                if (data->isFiller) {
+                    data->isFiller = false;
+                }
+            }
+        }
+    }
+
+    QPlainTextEdit::keyPressEvent(event);
+}
+
+void CodeDiffPane::contextMenuEvent(QContextMenuEvent *event) {
+    QMenu *menu = createStandardContextMenu();
+
+    if (!isReadOnly() && m_side != Side::Unified) {
+        // Move cursor to clicked line if there is no active selection so context actions target the clicked row
+        if (!textCursor().hasSelection()) {
+            setTextCursor(cursorForPosition(event->pos()));
+        }
+
+        int rStart = 0;
+        int rEnd = 0;
+        selectedRowRange(rStart, rEnd);
+        const bool hasDiffInSelection = rangeHasDifferences(rStart, rEnd);
+        const int hunkIdx = hunkAtRow(textCursor().blockNumber());
+
+        if (hasDiffInSelection || hunkIdx >= 0) {
+            menu->addSeparator();
+        }
+
+        if (hasDiffInSelection) {
+            const QString label = (m_side == Side::Left)
+                                      ? tr("Copy selected differing line(s) to Right →")
+                                      : tr("← Copy selected differing line(s) to Left");
+            QAction *linesAct = menu->addAction(label);
+            linesAct->setShortcut(QKeySequence(m_side == Side::Left
+                                                   ? QStringLiteral("Alt+Shift+Right")
+                                                   : QStringLiteral("Alt+Shift+Left")));
+            connect(linesAct, &QAction::triggered, this, &CodeDiffPane::selectedLinesTransferRequested);
+        }
+
+        if (hunkIdx >= 0) {
+            const QString label = (m_side == Side::Left)
+                                      ? tr("Copy difference block to Right →")
+                                      : tr("← Copy difference block to Left");
+            QAction *hunkAct = menu->addAction(label);
+            hunkAct->setShortcut(QKeySequence(m_side == Side::Left
+                                                  ? QStringLiteral("Alt+Right")
+                                                  : QStringLiteral("Alt+Left")));
+            connect(hunkAct, &QAction::triggered, this, [this, hunkIdx]() {
+                emit hunkTransferRequested(hunkIdx);
+            });
+        }
+    }
+
+    menu->exec(event->globalPos());
+    delete menu;
+}
+
+int CodeDiffPane::rowAtGutterY(int y) const {
+    QTextBlock block = firstVisibleBlock();
+    int blockNumber = block.blockNumber();
+    int top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
+    int bottom = top + qRound(blockBoundingRect(block).height());
+
+    while (block.isValid()) {
+        if (block.isVisible() && y >= top && y < bottom) {
+            return blockNumber;
+        }
+        if (top > y) {
+            break;
+        }
+        block = block.next();
+        top = bottom;
+        bottom = top + qRound(blockBoundingRect(block).height());
+        ++blockNumber;
+    }
+    return -1;
+}
+
+bool CodeDiffPane::isInActionLane(const QPoint &pos, int *hunkIndexOut) const {
+    const int laneW = actionLaneWidth();
+    if (laneW <= 0 || pos.x() < m_lineNumberArea->width() - laneW) {
+        return false;
+    }
+    const int row = rowAtGutterY(pos.y());
+    const int hIdx = hunkAtRow(row);
+    if (hIdx < 0) {
+        return false;
+    }
+    if (hunkIndexOut) {
+        *hunkIndexOut = hIdx;
+    }
+    return true;
+}
+
+void CodeDiffPane::handleGutterMouseMove(const QPoint &pos) {
+    int hIdx = -1;
+    if (isInActionLane(pos, &hIdx)) {
+        m_lineNumberArea->setCursor(Qt::PointingHandCursor);
+    } else {
+        m_lineNumberArea->unsetCursor();
+        hIdx = -1;
+    }
+    if (hIdx != m_hoveredHunkIndex) {
+        m_hoveredHunkIndex = hIdx;
+        m_lineNumberArea->update();
+    }
+}
+
+void CodeDiffPane::handleGutterMouseLeave() {
+    if (m_hoveredHunkIndex != -1) {
+        m_hoveredHunkIndex = -1;
+        m_lineNumberArea->unsetCursor();
+        m_lineNumberArea->update();
+    }
+}
+
+void CodeDiffPane::handleGutterClick(const QPoint &pos) {
+    int hIdx = -1;
+    if (isInActionLane(pos, &hIdx) && hIdx >= 0) {
+        emit hunkTransferRequested(hIdx);
+    }
+}
+
+QString CodeDiffPane::gutterToolTipAt(const QPoint &pos) const {
+    int hIdx = -1;
+    if (!isInActionLane(pos, &hIdx) || hIdx < 0) {
+        return {};
+    }
+    return (m_side == Side::Left)
+               ? tr("Copy this difference block to Right (Alt+Right)")
+               : tr("Copy this difference block to Left (Alt+Left)");
 }
 
 QColor CodeDiffPane::lineBackgroundColor(const PaneLineInfo &info) const {
@@ -212,7 +572,6 @@ void CodeDiffPane::paintEvent(QPaintEvent *event) {
 
     QPainter painter(viewport());
     const QColor markerColor = QApplication::palette().color(QPalette::Highlight);
-    painter.fillRect(0, 0, 0, 0, Qt::transparent);
 
     QTextBlock block = firstVisibleBlock();
     int blockNumber = block.blockNumber();
@@ -235,16 +594,22 @@ void CodeDiffPane::paintEvent(QPaintEvent *event) {
 
 void CodeDiffPane::lineNumberAreaPaintEvent(QPaintEvent *event) {
     QPainter painter(m_lineNumberArea);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
     const QPalette pal = QApplication::palette();
     painter.fillRect(event->rect(), pal.color(QPalette::Window));
 
+    const int totalW = m_lineNumberArea->width();
+    const int laneW = actionLaneWidth();
+    const int numRightEdge = totalW - laneW - 5;
+
     const QColor borderColor = pal.color(QPalette::Mid);
     painter.setPen(borderColor);
-    painter.drawLine(m_lineNumberArea->width() - 1, event->rect().top(),
-                     m_lineNumberArea->width() - 1, event->rect().bottom());
+    painter.drawLine(totalW - 1, event->rect().top(), totalW - 1, event->rect().bottom());
 
     const QColor textColor = pal.color(QPalette::Disabled, QPalette::WindowText);
     const QColor activeColor = pal.color(QPalette::Highlight);
+    const QColor accentText = pal.color(QPalette::HighlightedText);
 
     QTextBlock block = firstVisibleBlock();
     int blockNumber = block.blockNumber();
@@ -252,20 +617,50 @@ void CodeDiffPane::lineNumberAreaPaintEvent(QPaintEvent *event) {
     int bottom = top + qRound(blockBoundingRect(block).height());
 
     while (block.isValid() && top <= event->rect().bottom()) {
+        const int rowH = bottom - top;
         if (block.isVisible() && bottom >= event->rect().top() && blockNumber < m_lineInfos.size()) {
             const PaneLineInfo &info = m_lineInfos[blockNumber];
             const QColor bg = lineBackgroundColor(info);
             if (bg.isValid()) {
-                painter.fillRect(0, top, m_lineNumberArea->width() - 1, bottom - top, bg);
+                painter.fillRect(0, top, totalW - 1, rowH, bg);
             }
             if (info.isActiveHunk) {
-                painter.fillRect(0, top, 3, bottom - top, activeColor);
+                painter.fillRect(0, top, 3, rowH, activeColor);
             }
             if (info.lineNumber > 0) {
                 painter.setPen(info.isActiveHunk ? pal.color(QPalette::WindowText) : textColor);
                 const QString num = QString::number(info.lineNumber);
-                painter.drawText(0, top, m_lineNumberArea->width() - 6, fontMetrics().height(),
+                painter.drawText(0, top, numRightEdge, rowH,
                                  Qt::AlignRight | Qt::AlignVCenter, num);
+            }
+
+            if (laneW > 0 && info.hunkIndex >= 0 &&
+                (info.isHunkStart || info.hunkIndex == m_hoveredHunkIndex)) {
+                const bool hovered = (info.hunkIndex == m_hoveredHunkIndex);
+                const QRect badgeRect(totalW - laneW + 1, top + 1, laneW - 3, std::max(12, rowH - 2));
+                if (hovered && info.isHunkStart) {
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(activeColor);
+                    painter.drawRoundedRect(badgeRect, 3.0, 3.0);
+                } else if (hovered) {
+                    QColor subtle = activeColor;
+                    subtle.setAlpha(70);
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(subtle);
+                    painter.drawRoundedRect(badgeRect, 3.0, 3.0);
+                }
+
+                if (info.isHunkStart) {
+                    painter.setPen(hovered ? accentText : activeColor);
+                    QFont arrowFont = font();
+                    arrowFont.setBold(true);
+                    painter.setFont(arrowFont);
+                    const QString arrow = (m_side == Side::Left)
+                                              ? QStringLiteral("→")
+                                              : QStringLiteral("←");
+                    painter.drawText(badgeRect, Qt::AlignCenter, arrow);
+                    painter.setFont(font());
+                }
             }
         }
         block = block.next();

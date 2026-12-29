@@ -39,6 +39,23 @@ public:
                                      const QString &rightLabel = QString(),
                                      int contextLines = 3);
 
+    static QStringList applyDiffRows(const FileDiffResult &diff,
+                                     const QStringList &leftLines,
+                                     const QStringList &rightLines,
+                                     int startRow,
+                                     int endRowInclusive,
+                                     MergeDirection direction);
+
+    static int hunkIndexForRow(const FileDiffResult &diff, int row);
+
+    static void detectTextFormat(const QByteArray &rawBytes,
+                                 bool &usesCrLfOut,
+                                 bool &hasTrailingNewlineOut);
+
+    static QByteArray encodeLines(const QStringList &lines,
+                                  bool usesCrLf,
+                                  bool hasTrailingNewline);
+
     static QStringList splitLines(const QString &text);
     static QString decodeBytes(const QByteArray &data);
 };

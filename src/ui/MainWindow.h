@@ -6,6 +6,7 @@ class QTabWidget;
 
 namespace comparito {
 
+class DiffViewerWidget;
 class FileCompareWidget;
 class FolderCompareWidget;
 
@@ -33,6 +34,7 @@ private slots:
     void onSelectLanguage(const QString &code);
 
 private:
+    DiffViewerWidget *activeDiffViewer() const;
     void setupMenusAndShortcuts();
     void restoreWindowState();
     void saveWindowState();

@@ -57,6 +57,8 @@ public:
     static bool shouldIgnore(const QString &name,
                              const FolderCompareOptions &options);
 
+    static void aggregateCounts(FolderEntry *dirNode);
+
 signals:
     void progressUpdated(int scannedEntries, const QString &currentRelativePath);
 
@@ -66,8 +68,6 @@ private:
                        const QString &rightDir,
                        const FolderCompareOptions &options,
                        int &scannedCount);
-
-    void aggregateCounts(FolderEntry *dirNode);
 
     std::atomic_bool m_cancelled{false};
 };

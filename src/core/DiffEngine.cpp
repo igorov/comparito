@@ -280,6 +280,139 @@ QStringList DiffEngine::splitLines(const QString &text) {
     return lines;
 }
 
+void DiffEngine::detectTextFormat(const QByteArray &rawBytes,
+                                  bool &usesCrLfOut,
+                                  bool &hasTrailingNewlineOut) {
+    if (rawBytes.isEmpty()) {
+        usesCrLfOut = false;
+        hasTrailingNewlineOut = true;
+        return;
+    }
+    usesCrLfOut = rawBytes.contains("\r\n");
+    hasTrailingNewlineOut = rawBytes.endsWith('\n') || rawBytes.endsWith('\r');
+}
+
+QByteArray DiffEngine::encodeLines(const QStringList &lines,
+                                   bool usesCrLf,
+                                   bool hasTrailingNewline) {
+    if (lines.isEmpty()) {
+        return {};
+    }
+    const QString sep = usesCrLf ? QStringLiteral("\r\n") : QStringLiteral("\n");
+    QString joined = lines.join(sep);
+    if (hasTrailingNewline) {
+        joined.append(sep);
+    }
+    return joined.toUtf8();
+}
+
+int DiffEngine::hunkIndexForRow(const FileDiffResult &diff, int row) {
+    if (row < 0 || row >= diff.rows.size()) {
+        return -1;
+    }
+    for (int i = 0; i < diff.hunks.size(); ++i) {
+        const DiffHunk &h = diff.hunks[i];
+        if (row >= h.startRow && row < h.startRow + h.rowCount) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+QStringList DiffEngine::applyDiffRows(const FileDiffResult &diff,
+                                      const QStringList &leftLines,
+                                      const QStringList &rightLines,
+                                      int startRow,
+                                      int endRowInclusive,
+                                      MergeDirection direction) {
+    const QStringList &srcLines = (direction == MergeDirection::LeftToRight) ? leftLines : rightLines;
+    QStringList targetLines = (direction == MergeDirection::LeftToRight) ? rightLines : leftLines;
+
+    if (diff.rows.isEmpty()) {
+        return targetLines;
+    }
+
+    const int clampedStart = std::max(0, std::min(startRow, endRowInclusive));
+    const int clampedEnd = std::min(diff.rows.size() - 1, std::max(startRow, endRowInclusive));
+    if (clampedStart > clampedEnd) {
+        return targetLines;
+    }
+
+    struct RowSlice {
+        int r1 = 0;
+        int r2 = 0;
+    };
+    QVector<RowSlice> slices;
+    int r = clampedStart;
+    while (r <= clampedEnd) {
+        if (diff.rows[r].op == DiffOp::Equal) {
+            ++r;
+            continue;
+        }
+        const int sliceStart = r;
+        while (r <= clampedEnd && diff.rows[r].op != DiffOp::Equal) {
+            ++r;
+        }
+        slices.push_back({sliceStart, r - 1});
+    }
+
+    // Apply slices from bottom to top so earlier target line indices do not shift
+    for (int s = slices.size() - 1; s >= 0; --s) {
+        const int r1 = slices[s].r1;
+        const int r2 = slices[s].r2;
+
+        QStringList srcSlice;
+        int firstTgtIdx = -1;
+        int lastTgtIdx = -1;
+
+        for (int rowIdx = r1; rowIdx <= r2; ++rowIdx) {
+            const AlignedDiffRow &row = diff.rows[rowIdx];
+            const int srcLineNum = (direction == MergeDirection::LeftToRight)
+                                       ? row.leftLineNumber
+                                       : row.rightLineNumber;
+            const int tgtLineNum = (direction == MergeDirection::LeftToRight)
+                                       ? row.rightLineNumber
+                                       : row.leftLineNumber;
+
+            if (srcLineNum >= 1 && srcLineNum <= srcLines.size()) {
+                srcSlice.append(srcLines.at(srcLineNum - 1));
+            }
+            if (tgtLineNum >= 1 && tgtLineNum <= targetLines.size()) {
+                if (firstTgtIdx < 0) {
+                    firstTgtIdx = tgtLineNum - 1;
+                }
+                lastTgtIdx = tgtLineNum - 1;
+            }
+        }
+
+        if (firstTgtIdx >= 0 && lastTgtIdx >= firstTgtIdx) {
+            const int removeCount = lastTgtIdx - firstTgtIdx + 1;
+            for (int k = 0; k < removeCount; ++k) {
+                targetLines.removeAt(firstTgtIdx);
+            }
+            for (int k = 0; k < srcSlice.size(); ++k) {
+                targetLines.insert(firstTgtIdx + k, srcSlice.at(k));
+            }
+        } else if (!srcSlice.isEmpty()) {
+            int insertPos = 0;
+            for (int prev = r1 - 1; prev >= 0; --prev) {
+                const int prevTgt = (direction == MergeDirection::LeftToRight)
+                                        ? diff.rows[prev].rightLineNumber
+                                        : diff.rows[prev].leftLineNumber;
+                if (prevTgt >= 1 && prevTgt <= targetLines.size()) {
+                    insertPos = prevTgt; // 1-based line number == 0-based index immediately after it
+                    break;
+                }
+            }
+            for (int k = 0; k < srcSlice.size(); ++k) {
+                targetLines.insert(insertPos + k, srcSlice.at(k));
+            }
+        }
+    }
+
+    return targetLines;
+}
+
 void DiffEngine::computeInlineSpans(const QString &leftLine,
                                     const QString &rightLine,
                                     QVector<InlineSpan> &leftSpans,

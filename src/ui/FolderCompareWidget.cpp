@@ -220,6 +220,8 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     configureTreeColumns();
 
     m_diffViewer = new DiffViewerWidget(this);
+    connect(m_diffViewer, &DiffViewerWidget::filesSaved,
+            this, &FolderCompareWidget::refreshSavedPaths);
 
     m_splitter->addWidget(m_treesSplitter);
     m_splitter->addWidget(m_diffViewer);
@@ -424,6 +426,10 @@ void FolderCompareWidget::startComparison() {
     if (m_isBusy) {
         return;
     }
+    if (!m_diffViewer->confirmSaveOrDiscard()) {
+        return;
+    }
+    m_activeEntry = nullptr;
 
     const QString left = leftRoot();
     const QString right = rightRoot();
@@ -576,10 +582,121 @@ void FolderCompareWidget::onTreeCollapsed(const QModelIndex &proxyIndex) {
     m_syncingExpand = false;
 }
 
+QString FolderCompareWidget::resolvedEntryPath(const FolderEntry *entry, bool leftSide) const {
+    if (!entry) {
+        return {};
+    }
+    const QString existing = leftSide ? entry->leftPath : entry->rightPath;
+    if (!existing.isEmpty()) {
+        return existing;
+    }
+    const QString root = leftSide ? leftRoot() : rightRoot();
+    if (root.isEmpty() || entry->relativePath.isEmpty()) {
+        return {};
+    }
+    return QDir(root).filePath(entry->relativePath);
+}
+
+void FolderCompareWidget::refreshEntryAfterSave(FolderEntry *entry) {
+    if (!entry || !m_model->rootEntry()) {
+        return;
+    }
+
+    const QString lPath = resolvedEntryPath(entry, true);
+    const QString rPath = resolvedEntryPath(entry, false);
+    const QFileInfo lFi(lPath);
+    const QFileInfo rFi(rPath);
+
+    entry->leftExists = !lPath.isEmpty() && lFi.exists();
+    entry->rightExists = !rPath.isEmpty() && rFi.exists();
+
+    if (entry->leftExists) {
+        entry->leftPath = lFi.absoluteFilePath();
+        entry->leftKind = EntryKind::File;
+        entry->leftSize = lFi.size();
+        entry->leftModified = lFi.lastModified();
+    }
+    if (entry->rightExists) {
+        entry->rightPath = rFi.absoluteFilePath();
+        entry->rightKind = EntryKind::File;
+        entry->rightSize = rFi.size();
+        entry->rightModified = rFi.lastModified();
+    }
+
+    if (entry->leftExists && entry->rightExists) {
+        QString err;
+        const bool same = FolderComparator::filesAreEqualByteByByte(entry->leftPath, entry->rightPath, &err);
+        if (!err.isEmpty()) {
+            entry->status = CompareStatus::Error;
+            entry->errorMessage = err;
+        } else {
+            entry->status = same ? CompareStatus::Identical : CompareStatus::Modified;
+            entry->errorMessage.clear();
+        }
+    } else if (entry->leftExists) {
+        entry->status = CompareStatus::LeftOnly;
+    } else if (entry->rightExists) {
+        entry->status = CompareStatus::RightOnly;
+    }
+
+    FolderComparator::aggregateCounts(m_model->rootEntry());
+    m_model->notifyEntryUpdated(entry);
+    m_proxy->invalidate();
+    updateFilterBadges();
+
+    FolderEntry *root = m_model->rootEntry();
+    const QString summary = tr("Ready: %1 modified, %2 left only, %3 right only, %4 identical")
+                                .arg(root->modifiedCount)
+                                .arg(root->leftOnlyCount)
+                                .arg(root->rightOnlyCount)
+                                .arg(root->identicalCount);
+    m_statusLabel->setText(summary);
+    emit statusMessageRequested(tr("Saved: %1").arg(entry->relativePath));
+}
+
+void FolderCompareWidget::refreshSavedPaths(const QString &leftPath, const QString &rightPath) {
+    if (m_activeEntry &&
+        (resolvedEntryPath(m_activeEntry, true) == leftPath ||
+         resolvedEntryPath(m_activeEntry, false) == rightPath)) {
+        refreshEntryAfterSave(m_activeEntry);
+        return;
+    }
+
+    FolderEntry *root = m_model->rootEntry();
+    if (!root) {
+        return;
+    }
+
+    auto findMatching = [&](auto &self, FolderEntry *node) -> FolderEntry * {
+        for (auto &ch : node->children) {
+            if (ch->kind == EntryKind::File) {
+                if ((!leftPath.isEmpty() && resolvedEntryPath(ch.get(), true) == leftPath) ||
+                    (!rightPath.isEmpty() && resolvedEntryPath(ch.get(), false) == rightPath)) {
+                    return ch.get();
+                }
+            } else if (ch->kind == EntryKind::Directory) {
+                if (FolderEntry *found = self(self, ch.get())) {
+                    return found;
+                }
+            }
+        }
+        return nullptr;
+    };
+
+    if (FolderEntry *matched = findMatching(findMatching, root)) {
+        refreshEntryAfterSave(matched);
+    }
+}
+
 void FolderCompareWidget::showEntryDetail(FolderEntry *entry) {
     if (!entry) {
         return;
     }
+    if (entry != m_activeEntry && !m_diffViewer->confirmSaveOrDiscard()) {
+        return;
+    }
+    m_activeEntry = entry;
+
     if (entry->kind == EntryKind::Directory) {
         m_diffViewer->clearView(
             tr("Folder: %1\n%2 modified, %3 left only, %4 right only, %5 identical")
@@ -596,7 +713,7 @@ void FolderCompareWidget::showEntryDetail(FolderEntry *entry) {
                 .arg(entry->relativePath));
         return;
     }
-    m_diffViewer->compareFiles(entry->leftPath, entry->rightPath);
+    m_diffViewer->compareFiles(resolvedEntryPath(entry, true), resolvedEntryPath(entry, false), false);
 }
 
 void FolderCompareWidget::onSelectionChanged(const QModelIndex &current, const QModelIndex &) {
@@ -629,7 +746,8 @@ void FolderCompareWidget::onTreeDoubleClicked(const QModelIndex &proxyIndex) {
     if (!entry || entry->kind == EntryKind::Directory) {
         return;
     }
-    emit openFileInNewTabRequested(entry->leftPath, entry->rightPath, entry->name);
+    emit openFileInNewTabRequested(
+        resolvedEntryPath(entry, true), resolvedEntryPath(entry, false), entry->name);
 }
 
 void FolderCompareWidget::copyFileSide(FolderEntry *entry, bool leftToRight) {
@@ -695,7 +813,8 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
         auto *openTabAct = menu.addAction(QIcon::fromTheme(QStringLiteral("tab-new")),
                                           tr("Open diff in new tab"));
         connect(openTabAct, &QAction::triggered, this, [this, entry]() {
-            emit openFileInNewTabRequested(entry->leftPath, entry->rightPath, entry->name);
+            emit openFileInNewTabRequested(
+        resolvedEntryPath(entry, true), resolvedEntryPath(entry, false), entry->name);
         });
 
         menu.addSeparator();
