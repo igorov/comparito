@@ -346,7 +346,7 @@ QStringList DiffEngine::applyDiffRows(const FileDiffResult &diff,
     }
 
     const int clampedStart = std::max(0, std::min(startRow, endRowInclusive));
-    const int clampedEnd = std::min(diff.rows.size() - 1, std::max(startRow, endRowInclusive));
+    const int clampedEnd = std::min(static_cast<int>(diff.rows.size()) - 1, std::max(startRow, endRowInclusive));
     if (clampedStart > clampedEnd) {
         return targetLines;
     }
@@ -580,7 +580,7 @@ FileDiffResult DiffEngine::compareTextLines(const QStringList &leftLines,
         }
 
         if (result.rows.size() > hunkStart) {
-            result.hunks.push_back({hunkStart, result.rows.size() - hunkStart});
+            result.hunks.push_back({hunkStart, static_cast<int>(result.rows.size()) - hunkStart});
         }
     }
 

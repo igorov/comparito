@@ -323,7 +323,7 @@ void ThreeWayMergeWidget::renderSources() {
     };
 
     for (const MergeChunk &c : m_merge.chunks) {
-        const int rows = std::max({c.baseLines.size(), c.localLines.size(), c.remoteLines.size()});
+        const int rows = static_cast<int>(std::max({c.baseLines.size(), c.localLines.size(), c.remoteLines.size()}));
         m_chunkStartRow.push_back(row);
         m_chunkRowCount.push_back(rows);
 

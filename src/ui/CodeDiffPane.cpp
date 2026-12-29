@@ -235,7 +235,7 @@ int CodeDiffPane::setSearchQuery(const QString &query, bool caseSensitive, bool 
         int pos = 0;
         while ((pos = fullText.indexOf(query, pos, cs)) >= 0) {
             m_searchMatches.push_back({pos, query.size()});
-            pos += std::max(1, query.size());
+            pos += std::max(1, static_cast<int>(query.size()));
         }
     }
 
@@ -399,7 +399,7 @@ void CodeDiffPane::selectedRowRange(int &startRowOut, int &endRowOut) const {
 
 bool CodeDiffPane::rangeHasDifferences(int startRow, int endRow) const {
     const int r1 = std::max(0, std::min(startRow, endRow));
-    const int r2 = std::min(m_lineInfos.size() - 1, std::max(startRow, endRow));
+    const int r2 = std::min(static_cast<int>(m_lineInfos.size()) - 1, std::max(startRow, endRow));
     for (int r = r1; r <= r2; ++r) {
         if (m_lineInfos[r].op != DiffOp::Equal) {
             return true;
