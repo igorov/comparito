@@ -13,8 +13,8 @@
     } catch {}
   </script>
 
-  <title>Comparito — Native file and folder comparison tool for Linux &amp; Windows (Qt 5 / KDE Plasma)</title>
-  <meta name="description" content="Comparito is a free open-source C++20 and Qt 5 desktop app to compare files and folders side by side with synchronized dual trees, Myers intra-line diff, SHA-256 binary comparison, .deb, AppImage, and portable Windows builds.">
+  <title>Comparito — Native file, folder, archive &amp; image diff/merge tool (Qt 5 / Qt 6)</title>
+  <meta name="description" content="Comparito is a free open-source C++20 and Qt 5/Qt 6 desktop app for two-way editing, 3-way merge (git mergetool), JSON/XML/CSV normalization, visual image diff, ZIP/TAR archives, folder sync preview, HTML reports, .deb, AppImage, and portable Windows builds.">
   <link rel="canonical" href="https://igorov.github.io/comparito/">
   <link rel="alternate" hreflang="en" href="https://igorov.github.io/comparito/">
   <link rel="alternate" hreflang="es" href="https://igorov.github.io/comparito/es/">
@@ -39,7 +39,7 @@
     "name": "Comparito",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux (Debian, Ubuntu, Fedora, Arch, AppImage), Windows 10/11 (x64)",
-    "softwareVersion": "0.1.3",
+    "softwareVersion": "0.2.0",
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
     "url": "https://igorov.github.io/comparito/",
     "downloadUrl": "https://github.com/igorov/comparito/releases/latest",
@@ -112,15 +112,17 @@
             <img src="assets/comparito.svg" alt="" width="72" height="72">
           </div>
           <div class="badge-row">
+            <span class="pill">v0.2.0</span>
+            <span class="pill">Qt 5 &amp; Qt 6</span>
             <span class="pill">English / Español</span>
-            <span class="pill">Debian / Ubuntu (.deb)</span>
+            <span class="pill">Debian (.deb)</span>
             <span class="pill">Linux (AppImage)</span>
             <span class="pill">Windows (portable .exe)</span>
             <span class="pill">AGPL-3.0</span>
           </div>
-          <h1 id="main-title" tabindex="-1">Compare files and folders at native speed</h1>
+          <h1 id="main-title" tabindex="-1">Compare &amp; merge files, folders, archives and images at native speed</h1>
           <p class="hero-lead">
-            Synchronized dual-tree master-detail layout, <strong>Myers</strong> diff engine with intra-line highlighting, and <strong>SHA-256</strong> binary inspection — built in pure <strong>C++20 + Qt 5.15 Widgets</strong> for Linux and Windows.
+            The C++20 speed and power tools of commercial diff apps — <strong>interactive line/hunk editing</strong>, <strong>3-Way Merge</strong>, <strong>JSON/XML/CSV normalization</strong>, <strong>visual image diff</strong>, <strong>ZIP/TAR archives</strong>, and <strong>folder sync preview</strong> — with a clean <strong>Qt 5 / Qt 6</strong> UI.
           </p>
 
           <div class="cta-group">
@@ -159,9 +161,9 @@
     <section id="features" class="section section-alt">
       <div class="container">
         <div class="section-header">
-          <h2>Everything you need to audit changes without friction</h2>
+          <h2>What makes Comparito v0.2.0 different</h2>
           <p>
-            Written in pure C++20 on Qt 5 Widgets — no Electron, no embedded web views, fast startup and minimal memory usage.
+            Pure C++20 + Qt Base (<strong>Qt 5.15 &amp; Qt 6</strong>) — no Electron, no Python stalls, zero extra dependencies, and features usually locked behind paid tools.
           </p>
         </div>
 
@@ -169,36 +171,25 @@
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
-              </svg>
-            </div>
-            <h3>Synchronized dual trees</h3>
-            <p>
-              Browse left and right folders in parallel with synchronized scrolling, expansion, and selection, live diff preview below, and one-click <em>Left ↔ Right</em> file copy with confirmation.
-            </p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/>
               </svg>
             </div>
-            <h3>Myers intra-line diff engine</h3>
+            <h3>Interactive editing &amp; line/hunk merge</h3>
             <p>
-              Highlights exact changed characters inside each line in both <strong>Side by side</strong> and <strong>Unified</strong> views, with whitespace ignoring and instant hunk navigation.
+              Edit both panes directly, transfer <strong>single differing lines</strong> or full hunks with clickable gutter arrows (<code>→</code> / <code>←</code>), unified <code>Undo</code>/<code>Redo</code>, syntax highlighting (10 languages), overview minimap, and <code>Ctrl+F</code> / <code>Ctrl+G</code> search.
             </p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                <circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/>
+                <path d="M6 9v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V9"/>
               </svg>
             </div>
-            <h3>Async scanning &amp; filters</h3>
+            <h3>3-Way Merge &amp; Git integration</h3>
             <p>
-              Scan large trees in the background (<em>Byte-by-byte</em> or <em>Size + date</em>) with cancel support, status counters, instant filtering (<kbd>Ctrl+F</kbd>), and glob ignores like <code>.git, build, node_modules</code>.
+              Clean <code>Local / Base / Remote</code> conflict resolver (<kbd>Ctrl+M</kbd>) with auto-merge, <kbd>F8</kbd> jump, <kbd>Alt+1/2/3</kbd> resolution, and native <code>git difftool</code> / <code>git mergetool</code> CLI support (<code>--merge</code>, <code>-o</code>).
             </p>
           </article>
 
@@ -209,9 +200,21 @@
                 <path d="M8 8h2v8H8zM14 8h2v8h-2z"/>
               </svg>
             </div>
-            <h3>SHA-256 binary inspection</h3>
+            <h3>JSON/XML/CSV &amp; visual image diff</h3>
             <p>
-              For binary files, Comparito computes <strong>SHA-256</strong> checksums on both sides, locates the exact first differing byte offset, and displays a side-by-side hexadecimal + ASCII dump.
+              Normalize <strong>JSON</strong> (sorted keys), <strong>XML</strong> (canonical), and <strong>CSV/TSV</strong> tables before diffing. Compare images with <em>Side by side</em>, <em>Swipe curtain</em>, <em>Alpha blend</em>, and <em>Pixel diff map</em> modes — plus <strong>SHA-256</strong> binary hex inspection.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
+              </svg>
+            </div>
+            <h3>Folders, .gitignore, ZIP/TAR &amp; Sync</h3>
+            <p>
+              Synchronized dual-tree async scanning with <strong><code>.gitignore</code></strong> rules, transparent <strong><code>.zip</code> / <code>.tar</code> / <code>.tar.gz</code></strong> archive comparison, and a <strong>Folder Sync preview dialog</strong> (Mirror, Update, Two-way newest).
             </p>
           </article>
 
@@ -222,9 +225,9 @@
                 <path d="m7 10 3 2-3 2M12 14h5"/>
               </svg>
             </div>
-            <h3>Native desktop &amp; CLI</h3>
+            <h3>Scratchpad, HTML reports &amp; Dolphin</h3>
             <p>
-              Integrates with KDE Plasma Breeze theme, FreeDesktop launcher, AppStream metadata for Discover, <code>man comparito</code> page, and direct command-line comparison.
+              Compare clipboard snippets in memory (<kbd>Ctrl+N</kbd>), drag &amp; drop files/folders with persistent history, export self-contained <strong>HTML5 audit reports</strong> (<kbd>Ctrl+E</kbd>), and right-click in <strong>KDE Dolphin</strong> via the built-in service menu.
             </p>
           </article>
 
@@ -234,9 +237,9 @@
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
               </svg>
             </div>
-            <h3>Open source &amp; Debian ready</h3>
+            <h3>Dual Qt 5 / Qt 6 &amp; open source</h3>
             <p>
-              100% free software under <strong>GNU AGPL-3.0</strong>, zero telemetry, official <code>debian/</code> packaging audited with <code>lintian</code>, and automated CI builds for Debian 12, AppImage, and Windows.
+              Compiles natively on <strong>Qt 5.15</strong> (Debian 12 / Plasma 5) and <strong>Qt 6</strong> (Plasma 6, Fedora, Arch, Ubuntu 24.04). 100% free under <strong>GNU AGPL-3.0</strong> with automated CI builds for Debian, Qt 6, AppImage, and Windows.
             </p>
           </article>
         </div>
@@ -427,8 +430,14 @@ comparito
 # Recursively compare two folders
 comparito ~/projects/version-a ~/projects/version-b
 
-# Compare two files side by side
+# Compare two files or images side by side
 comparito config.prod.yml config.staging.yml
+
+# Open blank / clipboard Scratchpad comparison
+comparito --scratchpad
+
+# Use as git mergetool (3-way merge)
+comparito --merge local.txt base.txt remote.txt -o merged.txt
 
 # Help and manual page
 comparito --help
@@ -494,8 +503,28 @@ man comparito</code></pre>
               </tr>
               <tr>
                 <th scope="row">Focus quick tree filter</th>
-                <td><kbd>Ctrl</kbd> + <kbd>F</kbd></td>
-                <td>Switches to folder tree and focuses search</td>
+                <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td>
+                <td>Switches to folder tree and focuses filter</td>
+              </tr>
+              <tr>
+                <th scope="row">Find in code / Go to line</th>
+                <td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>G</kbd></td>
+                <td>Inside diff editor panes</td>
+              </tr>
+              <tr>
+                <th scope="row">New Scratchpad / 3-Way Merge</th>
+                <td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>Ctrl</kbd> + <kbd>M</kbd></td>
+                <td>Opens a new closable tab</td>
+              </tr>
+              <tr>
+                <th scope="row">Copy block / selected lines</th>
+                <td><kbd>Alt</kbd> + <kbd>→/←</kbd> / <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>→/←</kbd></td>
+                <td>Interactive two-way diff editor</td>
+              </tr>
+              <tr>
+                <th scope="row">Export HTML / Patch report</th>
+                <td><kbd>Ctrl</kbd> + <kbd>E</kbd></td>
+                <td>Files, folders, or Scratchpad</td>
               </tr>
               <tr>
                 <th scope="row">Reload current comparison</th>
