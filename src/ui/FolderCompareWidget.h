@@ -7,6 +7,8 @@
 
 #include <memory>
 
+class QTemporaryDir;
+
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -23,6 +25,7 @@ namespace comparito {
 class DiffViewerWidget;
 class FolderFilterProxyModel;
 class FolderTreeModel;
+class PathHistoryCombo;
 
 class FolderCompareWidget : public QWidget {
     Q_OBJECT
@@ -44,14 +47,21 @@ public:
     QSplitter *mainSplitter() const { return m_splitter; }
     DiffViewerWidget *diffViewer() const { return m_diffViewer; }
     void refreshSavedPaths(const QString &leftPath, const QString &rightPath);
+    void openSyncDialog();
+    void exportHtmlReport();
+    bool hasComparisonResult() const;
+    bool isArchiveComparison() const { return m_leftIsArchive || m_rightIsArchive; }
 
 signals:
     void openFileInNewTabRequested(const QString &leftPath, const QString &rightPath, const QString &title);
     void statusMessageRequested(const QString &message);
+    void comparisonStarted(const QString &leftPath, const QString &rightPath);
 
 private slots:
     void browseLeftFolder();
     void browseRightFolder();
+    void browseArchive(bool leftSide);
+    void onPathsDropped(bool leftSide, const QStringList &paths);
     void swapFolders();
     void onCompareOrCancelClicked();
     void onSelectionChanged(const QModelIndex &current, const QModelIndex &previous);
@@ -72,10 +82,15 @@ private:
     void showEntryDetail(FolderEntry *entry);
     void refreshEntryAfterSave(FolderEntry *entry);
     QString resolvedEntryPath(const FolderEntry *entry, bool leftSide) const;
+    QString effectiveRoot(bool leftSide) const;
+    void updateActionButtons();
     FolderCompareOptions buildOptions() const;
 
-    QLineEdit *m_leftEdit = nullptr;
-    QLineEdit *m_rightEdit = nullptr;
+    PathHistoryCombo *m_leftEdit = nullptr;
+    PathHistoryCombo *m_rightEdit = nullptr;
+    QCheckBox *m_gitIgnoreCheck = nullptr;
+    QToolButton *m_syncBtn = nullptr;
+    QToolButton *m_exportBtn = nullptr;
     QPushButton *m_compareBtn = nullptr;
     QComboBox *m_modeCombo = nullptr;
     QLineEdit *m_ignoreEdit = nullptr;
@@ -109,6 +124,13 @@ private:
     FolderComparator *m_comparator = nullptr;
     FolderCompareResult m_pendingResult;
     bool m_isBusy = false;
+
+    QString m_effectiveLeftRoot;
+    QString m_effectiveRightRoot;
+    std::shared_ptr<QTemporaryDir> m_leftArchiveDir;
+    std::shared_ptr<QTemporaryDir> m_rightArchiveDir;
+    bool m_leftIsArchive = false;
+    bool m_rightIsArchive = false;
 };
 
 } // namespace comparito

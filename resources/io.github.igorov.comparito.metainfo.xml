@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.2.0" date="2026-12-28">
+      <description>
+        <p>Major feature release: dual Qt 5 / Qt 6 support, interactive editing and line/hunk merge, 3-way merge with git mergetool integration, visual image diff, JSON/XML/CSV normalization, syntax highlighting, overview minimap, code search (Ctrl+F / Ctrl+G), scratchpad/clipboard diff, drag &amp; drop with history, .gitignore support, transparent ZIP/TAR archive comparison, folder synchronization preview, HTML audit reports, and KDE Dolphin service menu.</p>
+        <p xml:lang="es">Gran actualización: soporte dual Qt 5 / Qt 6, edición interactiva y fusión de líneas/bloques, fusión 3-Way con git mergetool, comparación visual de imágenes, normalización JSON/XML/CSV, resaltado de sintaxis, minimapa, búsqueda en código (Ctrl+F / Ctrl+G), comparador de portapapeles, arrastrar y soltar con historial, soporte .gitignore, comparación de archivos ZIP/TAR, sincronización de carpetas con vista previa, reportes HTML y menú contextual para KDE Dolphin.</p>
+      </description>
+    </release>
     <release version="0.1.2" date="2026-12-26">
       <description>
         <p>Automated cross-platform releases including Debian (.deb), Linux AppImage, and portable Windows x64 builds.</p>

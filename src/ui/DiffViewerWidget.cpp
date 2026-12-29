@@ -1,10 +1,15 @@
 #include "ui/DiffViewerWidget.h"
 
 #include "core/DiffEngine.h"
+#include "core/HtmlReportGenerator.h"
 #include "models/FolderTreeModel.h"
 #include "ui/CodeDiffPane.h"
+#include "ui/DiffOverviewBar.h"
+#include "ui/ImageDiffWidget.h"
 
+#include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
@@ -13,11 +18,14 @@
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QSaveFile>
 #include <QScrollBar>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QTimer>
@@ -45,7 +53,7 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(3);
 
-    // Row 1: Summary, view mode, whitespace option, hunk navigation
+    // Row 1: Summary, structural normalize mode, view mode, whitespace option, hunk navigation, export
     auto *toolbarLayout = new QHBoxLayout();
     toolbarLayout->setContentsMargins(6, 4, 6, 0);
 
@@ -55,6 +63,14 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     QFont summaryFont = m_summaryLabel->font();
     summaryFont.setBold(true);
     m_summaryLabel->setFont(summaryFont);
+
+    m_normalizeCombo = new QComboBox(this);
+    m_normalizeCombo->addItem(tr("Raw text"), static_cast<int>(StructuralFormatMode::RawText));
+    m_normalizeCombo->addItem(tr("Auto-Normalize (JSON/XML/CSV)"), static_cast<int>(StructuralFormatMode::AutoDetect));
+    m_normalizeCombo->addItem(tr("JSON (sorted keys)"), static_cast<int>(StructuralFormatMode::JsonCanonical));
+    m_normalizeCombo->addItem(tr("XML (canonical)"), static_cast<int>(StructuralFormatMode::XmlCanonical));
+    m_normalizeCombo->addItem(tr("CSV / TSV (table)"), static_cast<int>(StructuralFormatMode::CsvAligned));
+    m_normalizeCombo->setToolTip(tr("Format and normalize structured files before comparing"));
 
     m_viewModeCombo = new QComboBox(this);
     m_viewModeCombo->addItem(tr("Side by side"));
@@ -78,16 +94,26 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     m_nextDiffBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_nextDiffBtn->setToolTip(tr("Next difference (F7)"));
 
+    m_exportReportBtn = new QToolButton(this);
+    m_exportReportBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-export"),
+                                                QIcon::fromTheme(QStringLiteral("text-html"))));
+    m_exportReportBtn->setText(tr("Report"));
+    m_exportReportBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_exportReportBtn->setToolTip(tr("Export comparison report as HTML or Unified Patch (Ctrl+E)"));
+    m_exportReportBtn->setEnabled(false);
+
     toolbarLayout->addWidget(m_summaryLabel, 1);
     toolbarLayout->addWidget(m_ignoreWhitespaceCheck);
+    toolbarLayout->addWidget(m_normalizeCombo);
     toolbarLayout->addWidget(m_viewModeCombo);
-    toolbarLayout->addSpacing(8);
+    toolbarLayout->addSpacing(6);
     toolbarLayout->addWidget(m_prevDiffBtn);
     toolbarLayout->addWidget(m_hunkCounterLabel);
     toolbarLayout->addWidget(m_nextDiffBtn);
+    toolbarLayout->addWidget(m_exportReportBtn);
     mainLayout->addLayout(toolbarLayout);
 
-    // Row 2: Interactive merge (block / selected lines), Undo/Redo, and Save bar
+    // Row 2: Interactive merge (block / selected lines), Scratchpad helpers, Search, Undo/Redo, and Save bar
     m_mergeBar = new QWidget(this);
     auto *mergeLayout = new QHBoxLayout(m_mergeBar);
     mergeLayout->setContentsMargins(6, 0, 6, 2);
@@ -125,6 +151,30 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
         QString(),
         tr("Copy active difference block from Right to Left (Alt+Left)"));
 
+    m_applyNormalizedBtn = makeBarBtn(
+        tr("Apply Format to Buffers"),
+        QStringLiteral("format-indent-more"),
+        tr("Write the normalized/formatted text into the editable buffers so you can edit or save it"));
+    m_applyNormalizedBtn->setVisible(false);
+
+    m_swapScratchBtn = makeBarBtn(
+        tr("Swap ⇄"),
+        QString(),
+        tr("Swap Left and Right text buffers"));
+    m_swapScratchBtn->setVisible(false);
+
+    m_clearScratchBtn = makeBarBtn(
+        tr("Clear"),
+        QStringLiteral("edit-clear"),
+        tr("Clear both Scratchpad buffers"));
+    m_clearScratchBtn->setVisible(false);
+
+    m_findToggleBtn = makeBarBtn(
+        tr("Find"),
+        QStringLiteral("edit-find"),
+        tr("Find text or go to line (Ctrl+F / Ctrl+G)"));
+    m_findToggleBtn->setEnabled(true);
+
     m_undoBtn = makeBarBtn(
         tr("Undo"),
         QStringLiteral("edit-undo"),
@@ -145,13 +195,17 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     mergeLayout->addSpacing(6);
     mergeLayout->addWidget(m_copyLinesToLeftBtn);
     mergeLayout->addWidget(m_copyHunkToLeftBtn);
+    mergeLayout->addWidget(m_applyNormalizedBtn);
+    mergeLayout->addWidget(m_swapScratchBtn);
+    mergeLayout->addWidget(m_clearScratchBtn);
     mergeLayout->addStretch(1);
+    mergeLayout->addWidget(m_findToggleBtn);
     mergeLayout->addWidget(m_undoBtn);
     mergeLayout->addWidget(m_redoBtn);
     mergeLayout->addWidget(m_saveAllBtn);
     mainLayout->addWidget(m_mergeBar);
 
-    // View stack: empty, side-by-side, unified, binary
+    // View stack: empty, side-by-side + overview, unified, image diff, binary hex
     m_stack = new QStackedWidget(this);
 
     m_emptyLabel = new QLabel(tr("No file selected."), this);
@@ -159,10 +213,15 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     m_emptyLabel->setWordWrap(true);
     m_stack->addWidget(m_emptyLabel);
 
-    // Page 1: Side-by-side editable panes
-    m_sideBySideSplitter = new QSplitter(Qt::Horizontal, this);
+    // Page 1: Side-by-side editable panes + vertical overview minimap
+    m_sideBySidePage = new QWidget(this);
+    auto *sbsLayout = new QHBoxLayout(m_sideBySidePage);
+    sbsLayout->setContentsMargins(0, 0, 0, 0);
+    sbsLayout->setSpacing(2);
 
-    auto *leftContainer = new QWidget(this);
+    m_sideBySideSplitter = new QSplitter(Qt::Horizontal, m_sideBySidePage);
+
+    auto *leftContainer = new QWidget(m_sideBySideSplitter);
     leftContainer->setMinimumWidth(0);
     auto *leftLayout = new QVBoxLayout(leftContainer);
     leftLayout->setContentsMargins(0, 0, 0, 0);
@@ -171,23 +230,30 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *leftHeaderRow = new QHBoxLayout();
     leftHeaderRow->setContentsMargins(6, 2, 4, 2);
     leftHeaderRow->setSpacing(4);
-    m_leftHeaderLabel = new QLabel(tr("Left"), this);
+    m_leftHeaderLabel = new QLabel(tr("Left"), leftContainer);
     m_leftHeaderLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_leftHeaderLabel->setMinimumWidth(0);
     m_leftHeaderLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_saveLeftBtn = new QToolButton(this);
+    m_pasteLeftBtn = new QToolButton(leftContainer);
+    m_pasteLeftBtn->setIcon(QIcon::fromTheme(QStringLiteral("edit-paste")));
+    m_pasteLeftBtn->setText(tr("Paste"));
+    m_pasteLeftBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_pasteLeftBtn->setToolTip(tr("Paste clipboard into Left pane"));
+    m_pasteLeftBtn->setVisible(false);
+    m_saveLeftBtn = new QToolButton(leftContainer);
     m_saveLeftBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-save")));
     m_saveLeftBtn->setText(tr("Save"));
     m_saveLeftBtn->setToolTip(tr("Save left file"));
     m_saveLeftBtn->setEnabled(false);
     leftHeaderRow->addWidget(m_leftHeaderLabel, 1);
+    leftHeaderRow->addWidget(m_pasteLeftBtn);
     leftHeaderRow->addWidget(m_saveLeftBtn);
 
-    m_leftPane = new CodeDiffPane(CodeDiffPane::Side::Left, this);
+    m_leftPane = new CodeDiffPane(CodeDiffPane::Side::Left, leftContainer);
     leftLayout->addLayout(leftHeaderRow);
     leftLayout->addWidget(m_leftPane, 1);
 
-    auto *rightContainer = new QWidget(this);
+    auto *rightContainer = new QWidget(m_sideBySideSplitter);
     rightContainer->setMinimumWidth(0);
     auto *rightLayout = new QVBoxLayout(rightContainer);
     rightLayout->setContentsMargins(0, 0, 0, 0);
@@ -196,19 +262,26 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     auto *rightHeaderRow = new QHBoxLayout();
     rightHeaderRow->setContentsMargins(6, 2, 4, 2);
     rightHeaderRow->setSpacing(4);
-    m_rightHeaderLabel = new QLabel(tr("Right"), this);
+    m_rightHeaderLabel = new QLabel(tr("Right"), rightContainer);
     m_rightHeaderLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_rightHeaderLabel->setMinimumWidth(0);
     m_rightHeaderLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_saveRightBtn = new QToolButton(this);
+    m_pasteRightBtn = new QToolButton(rightContainer);
+    m_pasteRightBtn->setIcon(QIcon::fromTheme(QStringLiteral("edit-paste")));
+    m_pasteRightBtn->setText(tr("Paste"));
+    m_pasteRightBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_pasteRightBtn->setToolTip(tr("Paste clipboard into Right pane"));
+    m_pasteRightBtn->setVisible(false);
+    m_saveRightBtn = new QToolButton(rightContainer);
     m_saveRightBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-save")));
     m_saveRightBtn->setText(tr("Save"));
     m_saveRightBtn->setToolTip(tr("Save right file"));
     m_saveRightBtn->setEnabled(false);
     rightHeaderRow->addWidget(m_rightHeaderLabel, 1);
+    rightHeaderRow->addWidget(m_pasteRightBtn);
     rightHeaderRow->addWidget(m_saveRightBtn);
 
-    m_rightPane = new CodeDiffPane(CodeDiffPane::Side::Right, this);
+    m_rightPane = new CodeDiffPane(CodeDiffPane::Side::Right, rightContainer);
     rightLayout->addLayout(rightHeaderRow);
     rightLayout->addWidget(m_rightPane, 1);
 
@@ -217,19 +290,35 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     m_sideBySideSplitter->setStretchFactor(0, 1);
     m_sideBySideSplitter->setStretchFactor(1, 1);
     m_sideBySideSplitter->setSizes({1, 1});
-    m_stack->addWidget(m_sideBySideSplitter);
+
+    m_overviewBar = new DiffOverviewBar(m_sideBySidePage);
+    sbsLayout->addWidget(m_sideBySideSplitter, 1);
+    sbsLayout->addWidget(m_overviewBar);
+    m_stack->addWidget(m_sideBySidePage);
 
     // Page 2: Unified view (read-only)
     m_unifiedPane = new CodeDiffPane(CodeDiffPane::Side::Unified, this);
     m_stack->addWidget(m_unifiedPane);
 
-    // Page 3: Binary comparison
+    // Page 3: Visual Image Comparison
+    m_imageDiffWidget = new ImageDiffWidget(this);
+    m_stack->addWidget(m_imageDiffWidget);
+
+    // Page 4: Binary comparison
     m_binaryWidget = new QWidget(this);
     auto *binLayout = new QVBoxLayout(m_binaryWidget);
+    auto *binTopRow = new QHBoxLayout();
     m_binarySummaryLabel = new QLabel(m_binaryWidget);
     m_binarySummaryLabel->setWordWrap(true);
     m_binarySummaryLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    binLayout->addWidget(m_binarySummaryLabel);
+    m_switchToImageBtn = new QToolButton(m_binaryWidget);
+    m_switchToImageBtn->setIcon(QIcon::fromTheme(QStringLiteral("image-x-generic")));
+    m_switchToImageBtn->setText(tr("Visual Image Diff"));
+    m_switchToImageBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_switchToImageBtn->setVisible(false);
+    binTopRow->addWidget(m_binarySummaryLabel, 1);
+    binTopRow->addWidget(m_switchToImageBtn);
+    binLayout->addLayout(binTopRow);
 
     auto *hexSplitter = new QSplitter(Qt::Horizontal, m_binaryWidget);
     const QFont fixedFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
@@ -259,15 +348,79 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
 
     mainLayout->addWidget(m_stack, 1);
 
+    // Collapsible Search & Go-to-Line Bar
+    m_searchBar = new QWidget(this);
+    auto *searchLayout = new QHBoxLayout(m_searchBar);
+    searchLayout->setContentsMargins(6, 2, 6, 4);
+    searchLayout->setSpacing(4);
+
+    m_searchEdit = new QLineEdit(m_searchBar);
+    m_searchEdit->setPlaceholderText(tr("Find in code... (Enter / F3)"));
+    m_searchEdit->setClearButtonEnabled(true);
+
+    m_searchCaseBtn = new QToolButton(m_searchBar);
+    m_searchCaseBtn->setText(QStringLiteral("Aa"));
+    m_searchCaseBtn->setCheckable(true);
+    m_searchCaseBtn->setToolTip(tr("Match case"));
+
+    m_searchRegexBtn = new QToolButton(m_searchBar);
+    m_searchRegexBtn->setText(QStringLiteral(".*"));
+    m_searchRegexBtn->setCheckable(true);
+    m_searchRegexBtn->setToolTip(tr("Regular expression"));
+
+    m_searchPrevBtn = new QToolButton(m_searchBar);
+    m_searchPrevBtn->setIcon(QIcon::fromTheme(QStringLiteral("go-up")));
+    m_searchPrevBtn->setText(QStringLiteral("▲"));
+    m_searchPrevBtn->setToolTip(tr("Previous match (Shift+F3)"));
+
+    m_searchNextBtn = new QToolButton(m_searchBar);
+    m_searchNextBtn->setIcon(QIcon::fromTheme(QStringLiteral("go-down")));
+    m_searchNextBtn->setText(QStringLiteral("▼"));
+    m_searchNextBtn->setToolTip(tr("Next match (F3)"));
+
+    m_searchCountLabel = new QLabel(QStringLiteral("0 / 0"), m_searchBar);
+    m_searchCountLabel->setMinimumWidth(52);
+    m_searchCountLabel->setAlignment(Qt::AlignCenter);
+
+    m_goToLineSpin = new QSpinBox(m_searchBar);
+    m_goToLineSpin->setRange(1, 9999999);
+    m_goToLineSpin->setPrefix(tr("Line: "));
+    m_goToLineSpin->setToolTip(tr("Jump to line number (Ctrl+G)"));
+
+    m_goToLineBtn = new QToolButton(m_searchBar);
+    m_goToLineBtn->setText(tr("Go"));
+
+    m_closeSearchBtn = new QToolButton(m_searchBar);
+    m_closeSearchBtn->setText(QStringLiteral("×"));
+    m_closeSearchBtn->setToolTip(tr("Close search bar (Esc)"));
+
+    searchLayout->addWidget(new QLabel(tr("Find:"), m_searchBar));
+    searchLayout->addWidget(m_searchEdit, 1);
+    searchLayout->addWidget(m_searchCaseBtn);
+    searchLayout->addWidget(m_searchRegexBtn);
+    searchLayout->addWidget(m_searchPrevBtn);
+    searchLayout->addWidget(m_searchNextBtn);
+    searchLayout->addWidget(m_searchCountLabel);
+    searchLayout->addSpacing(8);
+    searchLayout->addWidget(m_goToLineSpin);
+    searchLayout->addWidget(m_goToLineBtn);
+    searchLayout->addWidget(m_closeSearchBtn);
+    m_searchBar->setVisible(false);
+    mainLayout->addWidget(m_searchBar);
+
     // Connections
     connect(m_viewModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &DiffViewerWidget::onViewModeChanged);
+    connect(m_normalizeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &DiffViewerWidget::onNormalizeModeChanged);
     connect(m_ignoreWhitespaceCheck, &QCheckBox::toggled,
             this, &DiffViewerWidget::onOptionsChanged);
     connect(m_prevDiffBtn, &QToolButton::clicked,
             this, &DiffViewerWidget::navigatePreviousDiff);
     connect(m_nextDiffBtn, &QToolButton::clicked,
             this, &DiffViewerWidget::navigateNextDiff);
+    connect(m_exportReportBtn, &QToolButton::clicked,
+            this, &DiffViewerWidget::exportReport);
 
     connect(m_copyHunkToRightBtn, &QToolButton::clicked,
             this, &DiffViewerWidget::copyActiveHunkLeftToRight);
@@ -278,11 +431,66 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     connect(m_copyLinesToLeftBtn, &QToolButton::clicked,
             this, &DiffViewerWidget::copySelectedLinesRightToLeft);
 
+    connect(m_applyNormalizedBtn, &QToolButton::clicked,
+            this, &DiffViewerWidget::applyNormalizedFormatToBuffers);
+    connect(m_swapScratchBtn, &QToolButton::clicked, this, [this]() {
+        flushPendingTextEdits(false);
+        pushUndoSnapshot();
+        std::swap(m_leftLines, m_rightLines);
+        recomputeTextDiff();
+        renderResult(false);
+        updateDirtyStateAndControls();
+    });
+    connect(m_clearScratchBtn, &QToolButton::clicked, this, [this]() {
+        flushPendingTextEdits(false);
+        if (m_leftLines.isEmpty() && m_rightLines.isEmpty()) {
+            return;
+        }
+        pushUndoSnapshot();
+        m_leftLines.clear();
+        m_rightLines.clear();
+        recomputeTextDiff();
+        renderResult(true);
+        updateDirtyStateAndControls();
+    });
+    connect(m_pasteLeftBtn, &QToolButton::clicked, this, [this]() {
+        pasteClipboardToSide(true);
+    });
+    connect(m_pasteRightBtn, &QToolButton::clicked, this, [this]() {
+        pasteClipboardToSide(false);
+    });
+
+    connect(m_findToggleBtn, &QToolButton::clicked, this, [this]() {
+        if (m_searchBar->isVisible()) {
+            m_searchBar->setVisible(false);
+            m_leftPane->clearSearchMatches();
+            m_rightPane->clearSearchMatches();
+            m_unifiedPane->clearSearchMatches();
+        } else {
+            showSearchBar();
+        }
+    });
+
     connect(m_undoBtn, &QToolButton::clicked, this, &DiffViewerWidget::undoEdit);
     connect(m_redoBtn, &QToolButton::clicked, this, &DiffViewerWidget::redoEdit);
     connect(m_saveAllBtn, &QToolButton::clicked, this, &DiffViewerWidget::saveAllModified);
     connect(m_saveLeftBtn, &QToolButton::clicked, this, &DiffViewerWidget::saveLeft);
     connect(m_saveRightBtn, &QToolButton::clicked, this, &DiffViewerWidget::saveRight);
+
+    connect(m_imageDiffWidget, &ImageDiffWidget::requestHexView, this, [this]() {
+        m_showingHexForImage = true;
+        if (m_result.binaryInfo.leftSize == 0 && m_result.binaryInfo.rightSize == 0) {
+            m_result.binaryInfo = DiffEngine::compareBinaryFiles(
+                m_result.leftExists ? m_leftPath : QString(),
+                m_result.rightExists ? m_rightPath : QString());
+        }
+        renderBinary();
+        m_stack->setCurrentWidget(m_binaryWidget);
+    });
+    connect(m_switchToImageBtn, &QToolButton::clicked, this, [this]() {
+        m_showingHexForImage = false;
+        m_stack->setCurrentWidget(m_imageDiffWidget);
+    });
 
     connect(m_leftPane, &CodeDiffPane::userTextEdited, this, &DiffViewerWidget::onPaneTextEdited);
     connect(m_rightPane, &CodeDiffPane::userTextEdited, this, &DiffViewerWidget::onPaneTextEdited);
@@ -309,6 +517,26 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
     connect(m_leftPane, &CodeDiffPane::saveRequested, this, &DiffViewerWidget::saveAllModified);
     connect(m_rightPane, &CodeDiffPane::saveRequested, this, &DiffViewerWidget::saveAllModified);
 
+    for (CodeDiffPane *pane : {m_leftPane, m_rightPane, m_unifiedPane}) {
+        connect(pane, &CodeDiffPane::findRequested, this, &DiffViewerWidget::showSearchBar);
+        connect(pane, &CodeDiffPane::findNextRequested, this, &DiffViewerWidget::findNextMatch);
+        connect(pane, &CodeDiffPane::findPrevRequested, this, &DiffViewerWidget::findPreviousMatch);
+        connect(pane, &CodeDiffPane::goToLineRequested, this, &DiffViewerWidget::showGoToLineBar);
+    }
+
+    connect(m_leftPane, &CodeDiffPane::fileDroppedOnPane, this, [this](const QString &filePath) {
+        if (!m_readOnlySource) {
+            emit externalFilePairDropped(filePath, m_rightPath);
+            compareFiles(filePath, m_rightPath, true);
+        }
+    });
+    connect(m_rightPane, &CodeDiffPane::fileDroppedOnPane, this, [this](const QString &filePath) {
+        if (!m_readOnlySource) {
+            emit externalFilePairDropped(m_leftPath, filePath);
+            compareFiles(m_leftPath, filePath, true);
+        }
+    });
+
     connect(m_leftPane->verticalScrollBar(), &QScrollBar::valueChanged,
             this, &DiffViewerWidget::syncVerticalScroll);
     connect(m_rightPane->verticalScrollBar(), &QScrollBar::valueChanged,
@@ -317,8 +545,37 @@ DiffViewerWidget::DiffViewerWidget(QWidget *parent)
             this, &DiffViewerWidget::syncHorizontalScroll);
     connect(m_rightPane->horizontalScrollBar(), &QScrollBar::valueChanged,
             this, &DiffViewerWidget::syncHorizontalScroll);
+    connect(m_leftPane, &CodeDiffPane::viewportMetricsChanged,
+            this, &DiffViewerWidget::updateOverviewMetrics);
+    connect(m_overviewBar, &DiffOverviewBar::rowJumpRequested, this, [this](int row) {
+        m_leftPane->verticalScrollBar()->setValue(row);
+    });
+
+    connect(m_searchEdit, &QLineEdit::textChanged, this, &DiffViewerWidget::onSearchParametersChanged);
+    connect(m_searchEdit, &QLineEdit::returnPressed, this, &DiffViewerWidget::findNextMatch);
+    connect(m_searchCaseBtn, &QToolButton::toggled, this, &DiffViewerWidget::onSearchParametersChanged);
+    connect(m_searchRegexBtn, &QToolButton::toggled, this, &DiffViewerWidget::onSearchParametersChanged);
+    connect(m_searchNextBtn, &QToolButton::clicked, this, &DiffViewerWidget::findNextMatch);
+    connect(m_searchPrevBtn, &QToolButton::clicked, this, &DiffViewerWidget::findPreviousMatch);
+    connect(m_goToLineBtn, &QToolButton::clicked, this, &DiffViewerWidget::onGoToLineTriggered);
+    connect(m_goToLineSpin, &QSpinBox::editingFinished, this, [this]() {
+        if (m_goToLineSpin->hasFocus()) {
+            onGoToLineTriggered();
+        }
+    });
+    connect(m_closeSearchBtn, &QToolButton::clicked, this, [this]() {
+        m_searchBar->setVisible(false);
+        m_leftPane->clearSearchMatches();
+        m_rightPane->clearSearchMatches();
+        m_unifiedPane->clearSearchMatches();
+    });
 
     updateNavigationControls();
+}
+
+void DiffViewerWidget::setReadOnlySource(bool readOnlySource) {
+    m_readOnlySource = readOnlySource;
+    updateDirtyStateAndControls();
 }
 
 DiffOptions DiffViewerWidget::currentDiffOptions() const {
@@ -329,12 +586,125 @@ DiffOptions DiffViewerWidget::currentDiffOptions() const {
     return opts;
 }
 
+StructuralFormatMode DiffViewerWidget::currentNormalizeMode() const {
+    return static_cast<StructuralFormatMode>(m_normalizeCombo->currentData().toInt());
+}
+
+bool DiffViewerWidget::isNormalizedPreviewActive() const {
+    return currentNormalizeMode() != StructuralFormatMode::RawText;
+}
+
+void DiffViewerWidget::updateSyntaxHighlighters() {
+    const QString leftSample = m_leftLines.mid(0, 8).join(QLatin1Char('\n'));
+    const QString rightSample = m_rightLines.mid(0, 8).join(QLatin1Char('\n'));
+
+    SyntaxLanguage leftLang = SyntaxHighlighter::detectLanguage(m_leftPath, leftSample);
+    SyntaxLanguage rightLang = SyntaxHighlighter::detectLanguage(m_rightPath, rightSample);
+    if (leftLang == SyntaxLanguage::PlainText && rightLang != SyntaxLanguage::PlainText) {
+        leftLang = rightLang;
+    } else if (rightLang == SyntaxLanguage::PlainText && leftLang != SyntaxLanguage::PlainText) {
+        rightLang = leftLang;
+    }
+
+    const StructuralFormatMode norm = currentNormalizeMode();
+    if (norm == StructuralFormatMode::JsonCanonical) {
+        leftLang = rightLang = SyntaxLanguage::Json;
+    } else if (norm == StructuralFormatMode::XmlCanonical) {
+        leftLang = rightLang = SyntaxLanguage::XmlHtml;
+    }
+
+    m_leftPane->setSyntaxLanguage(leftLang);
+    m_rightPane->setSyntaxLanguage(rightLang);
+    m_unifiedPane->setSyntaxLanguage(leftLang);
+}
+
+bool DiffViewerWidget::startScratchpadSession(const QString &initialLeft,
+                                              const QString &initialRight,
+                                              bool checkUnsaved) {
+    if (checkUnsaved && !confirmSaveOrDiscard()) {
+        return false;
+    }
+
+    m_recompareTimer->stop();
+    m_isScratchpad = true;
+    m_readOnlySource = false;
+    m_isImagePair = false;
+    m_showingHexForImage = false;
+    m_leftPath.clear();
+    m_rightPath.clear();
+    m_currentHunkIndex = -1;
+    m_undoStack.clear();
+    m_redoStack.clear();
+
+    m_leftLines = DiffEngine::splitLines(initialLeft);
+    m_rightLines = DiffEngine::splitLines(initialRight);
+    m_savedLeftLines.clear();
+    m_savedRightLines.clear();
+    m_savedLeftExisted = false;
+    m_savedRightExisted = false;
+    m_leftCrLf = false;
+    m_rightCrLf = false;
+    m_leftTrailingNewline = true;
+    m_rightTrailingNewline = true;
+    m_leftDirty = !m_leftLines.isEmpty();
+    m_rightDirty = !m_rightLines.isEmpty();
+
+    m_pasteLeftBtn->setVisible(true);
+    m_pasteRightBtn->setVisible(true);
+    m_swapScratchBtn->setVisible(true);
+    m_clearScratchBtn->setVisible(true);
+    m_swapScratchBtn->setEnabled(true);
+    m_clearScratchBtn->setEnabled(true);
+
+    recomputeTextDiff();
+    updateSyntaxHighlighters();
+    renderResult(true);
+    updateDirtyStateAndControls();
+    return true;
+}
+
+void DiffViewerWidget::pasteClipboardToSide(bool leftSide) {
+    flushPendingTextEdits(false);
+    const QString clip = QApplication::clipboard()->text();
+    pushUndoSnapshot();
+    if (leftSide) {
+        m_leftLines = DiffEngine::splitLines(clip);
+    } else {
+        m_rightLines = DiffEngine::splitLines(clip);
+    }
+    recomputeTextDiff();
+    updateSyntaxHighlighters();
+    renderResult(true);
+    updateDirtyStateAndControls();
+}
+
+void DiffViewerWidget::applyNormalizedFormatToBuffers() {
+    if (!isNormalizedPreviewActive() || m_readOnlySource || m_result.isBinary) {
+        return;
+    }
+    const StructuralFormatMode mode = currentNormalizeMode();
+    const StructuralFormatResult fmtL = StructuralFormatter::format(
+        m_leftLines.join(QLatin1Char('\n')), mode, m_leftPath);
+    const StructuralFormatResult fmtR = StructuralFormatter::format(
+        m_rightLines.join(QLatin1Char('\n')), mode, m_rightPath);
+
+    const QStringList nextL = DiffEngine::splitLines(fmtL.formattedText);
+    const QStringList nextR = DiffEngine::splitLines(fmtR.formattedText);
+    if (nextL != m_leftLines || nextR != m_rightLines) {
+        pushUndoSnapshot();
+        m_leftLines = nextL;
+        m_rightLines = nextR;
+    }
+    m_normalizeCombo->setCurrentIndex(0); // Back to editable Raw mode with formatted buffers
+}
+
 bool DiffViewerWidget::compareFiles(const QString &leftPath, const QString &rightPath, bool checkUnsaved) {
     if (checkUnsaved && !confirmSaveOrDiscard()) {
         return false;
     }
 
     m_recompareTimer->stop();
+    m_isScratchpad = false;
     m_leftPath = leftPath;
     m_rightPath = rightPath;
     m_currentHunkIndex = -1;
@@ -342,6 +712,44 @@ bool DiffViewerWidget::compareFiles(const QString &leftPath, const QString &righ
     m_redoStack.clear();
     m_leftDirty = false;
     m_rightDirty = false;
+    m_showingHexForImage = false;
+    m_normalizationNotice.clear();
+
+    m_pasteLeftBtn->setVisible(false);
+    m_pasteRightBtn->setVisible(false);
+    m_swapScratchBtn->setVisible(false);
+    m_clearScratchBtn->setVisible(false);
+
+    const QFileInfo lFi(leftPath);
+    const QFileInfo rFi(rightPath);
+    const bool lExists = !leftPath.isEmpty() && lFi.exists() && lFi.isFile();
+    const bool rExists = !rightPath.isEmpty() && rFi.exists() && rFi.isFile();
+
+    const auto isRasterImage = [](const QString &p) {
+        if (!ImageDiffWidget::isSupportedImageFile(p)) {
+            return false;
+        }
+        const QString ext = QFileInfo(p).suffix().toLower();
+        return ext != QLatin1String("svg"); // Keep SVG editable as XML text by default
+    };
+
+    m_isImagePair = (lExists && isRasterImage(leftPath)) || (rExists && isRasterImage(rightPath));
+    if (m_isImagePair) {
+        m_result = FileDiffResult{};
+        m_result.leftPath = leftPath;
+        m_result.rightPath = rightPath;
+        m_result.leftExists = lExists;
+        m_result.rightExists = rExists;
+        m_result.isBinary = true;
+        m_result.binaryInfo = DiffEngine::compareBinaryFiles(
+            lExists ? leftPath : QString(),
+            rExists ? rightPath : QString());
+        m_result.identical = m_result.binaryInfo.identical;
+        m_imageDiffWidget->setImages(leftPath, rightPath);
+        renderResult(true);
+        updateDirtyStateAndControls();
+        return true;
+    }
 
     const DiffOptions opts = currentDiffOptions();
     m_result = DiffEngine::compareFiles(leftPath, rightPath, opts);
@@ -381,6 +789,11 @@ bool DiffViewerWidget::compareFiles(const QString &leftPath, const QString &righ
         loadSideRaw(rightPath, m_result.rightExists, m_rightLines, m_rightCrLf, m_rightTrailingNewline);
         m_savedLeftLines = m_leftLines;
         m_savedRightLines = m_rightLines;
+
+        if (isNormalizedPreviewActive()) {
+            recomputeTextDiff();
+        }
+        updateSyntaxHighlighters();
     }
 
     renderResult(true);
@@ -389,7 +802,7 @@ bool DiffViewerWidget::compareFiles(const QString &leftPath, const QString &righ
 }
 
 void DiffViewerWidget::reload() {
-    if (!hasActiveDiff()) {
+    if (m_isScratchpad || !hasActiveDiff()) {
         return;
     }
     if (!confirmSaveOrDiscard()) {
@@ -400,6 +813,9 @@ void DiffViewerWidget::reload() {
 
 void DiffViewerWidget::clearView(const QString &message) {
     m_recompareTimer->stop();
+    m_isScratchpad = false;
+    m_isImagePair = false;
+    m_showingHexForImage = false;
     m_leftPath.clear();
     m_rightPath.clear();
     m_result = FileDiffResult{};
@@ -412,6 +828,10 @@ void DiffViewerWidget::clearView(const QString &message) {
     m_leftDirty = false;
     m_rightDirty = false;
     m_currentHunkIndex = -1;
+    m_pasteLeftBtn->setVisible(false);
+    m_pasteRightBtn->setVisible(false);
+    m_swapScratchBtn->setVisible(false);
+    m_clearScratchBtn->setVisible(false);
     m_summaryLabel->setText(tr("No selection"));
     m_emptyLabel->setText(message.isEmpty()
                               ? tr("Select a file to view differences.")
@@ -422,10 +842,33 @@ void DiffViewerWidget::clearView(const QString &message) {
 }
 
 void DiffViewerWidget::recomputeTextDiff() {
-    const bool prevLeftExists = m_result.leftExists || !m_leftLines.isEmpty();
-    const bool prevRightExists = m_result.rightExists || !m_rightLines.isEmpty();
+    const bool prevLeftExists = m_isScratchpad || m_result.leftExists || !m_leftLines.isEmpty();
+    const bool prevRightExists = m_isScratchpad || m_result.rightExists || !m_rightLines.isEmpty();
 
-    FileDiffResult next = DiffEngine::compareTextLines(m_leftLines, m_rightLines, currentDiffOptions());
+    QStringList effLeft = m_leftLines;
+    QStringList effRight = m_rightLines;
+    m_normalizationNotice.clear();
+
+    const StructuralFormatMode normMode = currentNormalizeMode();
+    if (normMode != StructuralFormatMode::RawText) {
+        const StructuralFormatResult fl = StructuralFormatter::format(
+            m_leftLines.join(QLatin1Char('\n')), normMode, m_leftPath);
+        const StructuralFormatResult fr = StructuralFormatter::format(
+            m_rightLines.join(QLatin1Char('\n')), normMode, m_rightPath);
+        effLeft = DiffEngine::splitLines(fl.formattedText);
+        effRight = DiffEngine::splitLines(fr.formattedText);
+
+        if (!fl.warningMessage.isEmpty()) {
+            m_normalizationNotice = fl.warningMessage;
+        } else if (!fr.warningMessage.isEmpty()) {
+            m_normalizationNotice = fr.warningMessage;
+        } else if (fl.transformed || fr.transformed) {
+            m_normalizationNotice = tr("[%1]").arg(
+                StructuralFormatter::modeDisplayName(fl.transformed ? fl.appliedMode : fr.appliedMode));
+        }
+    }
+
+    FileDiffResult next = DiffEngine::compareTextLines(effLeft, effRight, currentDiffOptions());
     next.leftPath = m_leftPath;
     next.rightPath = m_rightPath;
     next.leftExists = prevLeftExists;
@@ -435,19 +878,21 @@ void DiffViewerWidget::recomputeTextDiff() {
 }
 
 void DiffViewerWidget::onPaneTextEdited() {
+    if (isNormalizedPreviewActive() || m_readOnlySource) {
+        return;
+    }
     if (auto *pane = qobject_cast<CodeDiffPane *>(sender())) {
         m_lastEditedPane = pane;
     }
-    // Enable Save/Undo immediately on first keystroke while full Myers realignment waits 350ms
     const QStringList curLeft = m_leftPane->extractRealLines();
     const QStringList curRight = m_rightPane->extractRealLines();
     const bool wasUnsaved = hasUnsavedChanges();
     m_leftDirty = (curLeft != m_savedLeftLines) || (!m_savedLeftExisted && !curLeft.isEmpty());
     m_rightDirty = (curRight != m_savedRightLines) || (!m_savedRightExisted && !curRight.isEmpty());
     updateHeaderLabels();
-    m_saveLeftBtn->setEnabled(m_leftDirty);
-    m_saveRightBtn->setEnabled(m_rightDirty);
-    m_saveAllBtn->setEnabled(hasUnsavedChanges());
+    m_saveLeftBtn->setEnabled(m_leftDirty && !m_readOnlySource);
+    m_saveRightBtn->setEnabled(m_rightDirty && !m_readOnlySource);
+    m_saveAllBtn->setEnabled(hasUnsavedChanges() && !m_readOnlySource);
     m_undoBtn->setEnabled(true);
     if (wasUnsaved != hasUnsavedChanges()) {
         emit dirtyStateChanged(hasUnsavedChanges());
@@ -461,7 +906,7 @@ void DiffViewerWidget::flushPendingTextEdits(bool reRender) {
     if (m_result.isBinary || !m_result.errorMessage.isEmpty() || !hasActiveDiff()) {
         return;
     }
-    if (m_viewModeCombo->currentIndex() != 0) {
+    if (m_viewModeCombo->currentIndex() != 0 || isNormalizedPreviewActive() || m_readOnlySource) {
         return;
     }
 
@@ -487,6 +932,9 @@ void DiffViewerWidget::flushPendingTextEdits(bool reRender) {
     activePane->captureLogicalCursor(realLineIdx, col, oldVisRow);
 
     recomputeTextDiff();
+    if (m_isScratchpad) {
+        updateSyntaxHighlighters();
+    }
     updateDirtyStateAndControls();
 
     if (reRender) {
@@ -599,6 +1047,9 @@ bool DiffViewerWidget::resolveSelectedDiffRange(CodeDiffPane *preferredPane,
 }
 
 void DiffViewerWidget::applyRowRangeTransfer(int startRow, int endRow, MergeDirection direction) {
+    if (isNormalizedPreviewActive() || m_readOnlySource) {
+        return;
+    }
     flushPendingTextEdits(false);
     if (m_result.isBinary || m_result.rows.isEmpty()) {
         return;
@@ -672,6 +1123,9 @@ void DiffViewerWidget::copySelectedLinesRightToLeft() {
 }
 
 bool DiffViewerWidget::saveSide(bool leftSide) {
+    if (m_readOnlySource) {
+        return false;
+    }
     flushPendingTextEdits(false);
 
     QString &path = leftSide ? m_leftPath : m_rightPath;
@@ -723,6 +1177,7 @@ bool DiffViewerWidget::saveSide(bool leftSide) {
         m_result.rightPath = m_rightPath;
     }
 
+    updateSyntaxHighlighters();
     recomputeTextDiff();
     const int savedScroll = m_leftPane->verticalScrollBar()->value();
     renderResult(false);
@@ -753,19 +1208,23 @@ bool DiffViewerWidget::saveAllModified() {
 
 bool DiffViewerWidget::confirmSaveOrDiscard() {
     flushPendingTextEdits(false);
-    if (!hasUnsavedChanges()) {
+    if (!hasUnsavedChanges() || m_readOnlySource) {
+        return true;
+    }
+    // Empty scratchpad without saved paths shouldn't nag if user cleared both buffers
+    if (m_isScratchpad && m_leftLines.isEmpty() && m_rightLines.isEmpty()) {
         return true;
     }
 
     QString details;
     if (m_leftDirty && m_rightDirty) {
-        details = tr("Both left and right files have unsaved changes.\nSave changes before continuing?");
+        details = tr("Both left and right panes have unsaved changes.\nSave changes before continuing?");
     } else if (m_leftDirty) {
-        details = tr("The left file has unsaved changes:\n%1\n\nSave changes before continuing?")
-                      .arg(m_leftPath.isEmpty() ? tr("(untitled)") : m_leftPath);
+        details = tr("The left pane has unsaved changes:\n%1\n\nSave changes before continuing?")
+                      .arg(m_leftPath.isEmpty() ? tr("(Scratchpad Left)") : m_leftPath);
     } else {
-        details = tr("The right file has unsaved changes:\n%1\n\nSave changes before continuing?")
-                      .arg(m_rightPath.isEmpty() ? tr("(untitled)") : m_rightPath);
+        details = tr("The right pane has unsaved changes:\n%1\n\nSave changes before continuing?")
+                      .arg(m_rightPath.isEmpty() ? tr("(Scratchpad Right)") : m_rightPath);
     }
 
     const auto btn = QMessageBox::question(
@@ -785,15 +1244,19 @@ bool DiffViewerWidget::confirmSaveOrDiscard() {
 }
 
 void DiffViewerWidget::updateHeaderLabels() {
-    auto formatHeader = [](const QString &path, bool exists, bool dirty, bool isLeft) {
+    auto formatHeader = [this](const QString &path, bool exists, bool dirty, bool isLeft) {
         QString label;
         if (path.isEmpty()) {
-            label = isLeft ? tr("Left (unsaved)") : tr("Right (unsaved)");
+            label = isLeft ? tr("Left Scratchpad") : tr("Right Scratchpad");
         } else if (!exists && !dirty) {
-            label = isLeft ? tr("%1 (does not exist)").arg(path)
-                           : tr("%1 (does not exist)").arg(path);
+            label = tr("%1 (does not exist)").arg(path);
         } else {
             label = path;
+        }
+        if (m_readOnlySource) {
+            label += tr(" [Archive — read only]");
+        } else if (isNormalizedPreviewActive()) {
+            label += tr(" [Normalized preview]");
         }
         if (dirty) {
             label = QStringLiteral("* ") + label;
@@ -813,14 +1276,20 @@ void DiffViewerWidget::updateDirtyStateAndControls() {
     m_rightDirty = (m_rightLines != m_savedRightLines) || (!m_savedRightExisted && !m_rightLines.isEmpty());
 
     updateHeaderLabels();
-    m_saveLeftBtn->setEnabled(m_leftDirty);
-    m_saveRightBtn->setEnabled(m_rightDirty);
-    m_saveAllBtn->setEnabled(hasUnsavedChanges());
-    m_undoBtn->setEnabled(!m_undoStack.isEmpty());
-    m_redoBtn->setEnabled(!m_redoStack.isEmpty());
+    m_saveLeftBtn->setEnabled(m_leftDirty && !m_readOnlySource);
+    m_saveRightBtn->setEnabled(m_rightDirty && !m_readOnlySource);
+    m_saveAllBtn->setEnabled(hasUnsavedChanges() && !m_readOnlySource);
+    m_undoBtn->setEnabled(!m_undoStack.isEmpty() && !m_readOnlySource);
+    m_redoBtn->setEnabled(!m_redoStack.isEmpty() && !m_readOnlySource);
+    m_exportReportBtn->setEnabled(hasActiveDiff() && m_result.errorMessage.isEmpty());
+
+    const bool normActive = isNormalizedPreviewActive();
+    m_applyNormalizedBtn->setVisible(normActive && !m_readOnlySource);
+    m_applyNormalizedBtn->setEnabled(normActive && !m_readOnlySource && !m_result.isBinary);
 
     const bool editableText = !m_result.isBinary && m_result.errorMessage.isEmpty() &&
-                              hasActiveDiff() && (m_viewModeCombo->currentIndex() == 0);
+                              hasActiveDiff() && (m_viewModeCombo->currentIndex() == 0) &&
+                              !normActive && !m_readOnlySource;
     m_leftPane->setEditableMode(editableText);
     m_rightPane->setEditableMode(editableText);
     m_mergeBar->setVisible(!m_result.isBinary && hasActiveDiff() && m_result.errorMessage.isEmpty());
@@ -839,6 +1308,16 @@ void DiffViewerWidget::onViewModeChanged(int) {
     }
 }
 
+void DiffViewerWidget::onNormalizeModeChanged(int) {
+    flushPendingTextEdits(false);
+    if (!m_result.isBinary && m_result.errorMessage.isEmpty() && hasActiveDiff()) {
+        updateSyntaxHighlighters();
+        recomputeTextDiff();
+        renderResult(true);
+        updateDirtyStateAndControls();
+    }
+}
+
 void DiffViewerWidget::onOptionsChanged() {
     flushPendingTextEdits(false);
     if (!m_result.isBinary && m_result.errorMessage.isEmpty() && hasActiveDiff()) {
@@ -849,17 +1328,17 @@ void DiffViewerWidget::onOptionsChanged() {
 }
 
 void DiffViewerWidget::syncVerticalScroll(int value) {
-    if (m_syncingScroll) {
-        return;
+    if (!m_syncingScroll) {
+        m_syncingScroll = true;
+        auto *src = qobject_cast<QScrollBar *>(sender());
+        if (src == m_leftPane->verticalScrollBar()) {
+            m_rightPane->verticalScrollBar()->setValue(value);
+        } else if (src == m_rightPane->verticalScrollBar()) {
+            m_leftPane->verticalScrollBar()->setValue(value);
+        }
+        m_syncingScroll = false;
     }
-    m_syncingScroll = true;
-    auto *src = qobject_cast<QScrollBar *>(sender());
-    if (src == m_leftPane->verticalScrollBar()) {
-        m_rightPane->verticalScrollBar()->setValue(value);
-    } else if (src == m_rightPane->verticalScrollBar()) {
-        m_leftPane->verticalScrollBar()->setValue(value);
-    }
-    m_syncingScroll = false;
+    updateOverviewMetrics();
 }
 
 void DiffViewerWidget::syncHorizontalScroll(int value) {
@@ -876,6 +1355,175 @@ void DiffViewerWidget::syncHorizontalScroll(int value) {
     m_syncingScroll = false;
 }
 
+void DiffViewerWidget::updateOverviewMetrics() {
+    m_overviewBar->setViewportRange(
+        m_leftPane->firstVisibleRow(),
+        m_leftPane->visibleRowCount(),
+        std::max(1, m_leftPane->blockCount()));
+}
+
+void DiffViewerWidget::showSearchBar() {
+    if (m_result.isBinary || !hasActiveDiff()) {
+        return;
+    }
+    m_searchBar->setVisible(true);
+    const QString selLeft = m_leftPane->textCursor().selectedText();
+    const QString selRight = m_rightPane->textCursor().selectedText();
+    const QString seed = !selLeft.isEmpty() ? selLeft : selRight;
+    if (!seed.isEmpty() && !seed.contains(QChar(0x2029))) {
+        m_searchEdit->setText(seed);
+    }
+    m_searchEdit->setFocus();
+    m_searchEdit->selectAll();
+    onSearchParametersChanged();
+}
+
+void DiffViewerWidget::showGoToLineBar() {
+    if (m_result.isBinary || !hasActiveDiff()) {
+        return;
+    }
+    m_searchBar->setVisible(true);
+    m_goToLineSpin->setFocus();
+    m_goToLineSpin->selectAll();
+}
+
+void DiffViewerWidget::onSearchParametersChanged() {
+    const QString q = m_searchEdit->text();
+    const bool cs = m_searchCaseBtn->isChecked();
+    const bool rx = m_searchRegexBtn->isChecked();
+
+    if (m_viewModeCombo->currentIndex() == 1) {
+        const int uCount = m_unifiedPane->setSearchQuery(q, cs, rx);
+        m_leftSearchCount = uCount;
+        m_rightSearchCount = 0;
+        m_globalSearchIndex = (uCount > 0) ? 0 : -1;
+        m_unifiedPane->setActiveSearchMatch(m_globalSearchIndex, false);
+        m_searchCountLabel->setText(uCount > 0
+                                        ? QStringLiteral("1 / %1").arg(uCount)
+                                        : QStringLiteral("0 / 0"));
+        return;
+    }
+
+    m_leftSearchCount = m_leftPane->setSearchQuery(q, cs, rx);
+    m_rightSearchCount = m_rightPane->setSearchQuery(q, cs, rx);
+    const int total = m_leftSearchCount + m_rightSearchCount;
+    if (total <= 0) {
+        m_globalSearchIndex = -1;
+        m_searchCountLabel->setText(QStringLiteral("0 / 0"));
+        return;
+    }
+
+    m_globalSearchIndex = 0;
+    if (m_leftSearchCount > 0) {
+        m_leftPane->setActiveSearchMatch(0, false);
+        m_rightPane->setActiveSearchMatch(-1, false);
+    } else {
+        m_leftPane->setActiveSearchMatch(-1, false);
+        m_rightPane->setActiveSearchMatch(0, false);
+    }
+    m_searchCountLabel->setText(QStringLiteral("1 / %1").arg(total));
+}
+
+void DiffViewerWidget::findNextMatch() {
+    if (!m_searchBar->isVisible()) {
+        showSearchBar();
+        return;
+    }
+    const int total = m_leftSearchCount + m_rightSearchCount;
+    if (total <= 0) {
+        return;
+    }
+    m_globalSearchIndex = (m_globalSearchIndex + 1) % total;
+
+    if (m_viewModeCombo->currentIndex() == 1) {
+        m_unifiedPane->setActiveSearchMatch(m_globalSearchIndex, true);
+    } else if (m_globalSearchIndex < m_leftSearchCount) {
+        m_rightPane->setActiveSearchMatch(-1, false);
+        m_leftPane->setActiveSearchMatch(m_globalSearchIndex, true);
+    } else {
+        m_leftPane->setActiveSearchMatch(-1, false);
+        m_rightPane->setActiveSearchMatch(m_globalSearchIndex - m_leftSearchCount, true);
+    }
+    m_searchCountLabel->setText(QStringLiteral("%1 / %2").arg(m_globalSearchIndex + 1).arg(total));
+}
+
+void DiffViewerWidget::findPreviousMatch() {
+    if (!m_searchBar->isVisible()) {
+        showSearchBar();
+        return;
+    }
+    const int total = m_leftSearchCount + m_rightSearchCount;
+    if (total <= 0) {
+        return;
+    }
+    m_globalSearchIndex = (m_globalSearchIndex - 1 + total) % total;
+
+    if (m_viewModeCombo->currentIndex() == 1) {
+        m_unifiedPane->setActiveSearchMatch(m_globalSearchIndex, true);
+    } else if (m_globalSearchIndex < m_leftSearchCount) {
+        m_rightPane->setActiveSearchMatch(-1, false);
+        m_leftPane->setActiveSearchMatch(m_globalSearchIndex, true);
+    } else {
+        m_leftPane->setActiveSearchMatch(-1, false);
+        m_rightPane->setActiveSearchMatch(m_globalSearchIndex - m_leftSearchCount, true);
+    }
+    m_searchCountLabel->setText(QStringLiteral("%1 / %2").arg(m_globalSearchIndex + 1).arg(total));
+}
+
+void DiffViewerWidget::onGoToLineTriggered() {
+    const int line = m_goToLineSpin->value();
+    if (m_viewModeCombo->currentIndex() == 1) {
+        m_unifiedPane->scrollToRealLine(line);
+        m_unifiedPane->setFocus();
+    } else if (m_rightPane->hasFocus()) {
+        m_rightPane->scrollToRealLine(line);
+    } else {
+        m_leftPane->scrollToRealLine(line);
+    }
+}
+
+void DiffViewerWidget::exportReport() {
+    flushPendingTextEdits(false);
+    if (!hasActiveDiff()) {
+        return;
+    }
+
+    QString selectedFilter;
+    const QString outPath = QFileDialog::getSaveFileName(
+        this,
+        tr("Export Comparison Report"),
+        QDir(QDir::homePath()).filePath(QStringLiteral("comparito-report.html")),
+        tr("HTML Comparison Report (*.html);;Unified Diff Patch (*.patch *.diff)"),
+        &selectedFilter);
+    if (outPath.isEmpty()) {
+        return;
+    }
+
+    const bool asPatch = outPath.endsWith(QLatin1String(".patch"), Qt::CaseInsensitive) ||
+                         outPath.endsWith(QLatin1String(".diff"), Qt::CaseInsensitive) ||
+                         selectedFilter.contains(QLatin1String(".patch"));
+
+    const QString lTitle = m_leftPath.isEmpty() ? tr("Left Scratchpad") : m_leftPath;
+    const QString rTitle = m_rightPath.isEmpty() ? tr("Right Scratchpad") : m_rightPath;
+
+    const QString content = asPatch
+                                ? DiffEngine::formatUnifiedDiff(m_result, lTitle, rTitle)
+                                : HtmlReportGenerator::generateFileDiffHtml(m_result, lTitle, rTitle);
+
+    QSaveFile out(outPath);
+    if (!out.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, tr("Export error"),
+                             tr("Could not write report to '%1':\n%2").arg(outPath, out.errorString()));
+        return;
+    }
+    const QByteArray utf8 = content.toUtf8();
+    if (out.write(utf8) != utf8.size() || !out.commit()) {
+        QMessageBox::warning(this, tr("Export error"),
+                             tr("Failed saving report '%1'.").arg(outPath));
+        return;
+    }
+}
+
 void DiffViewerWidget::renderResult(bool resetScroll) {
     if (!m_result.errorMessage.isEmpty()) {
         m_summaryLabel->setText(tr("Error comparing"));
@@ -886,7 +1534,19 @@ void DiffViewerWidget::renderResult(bool resetScroll) {
         return;
     }
 
+    if (m_isImagePair && !m_showingHexForImage) {
+        m_summaryLabel->setText(m_result.identical
+                                    ? tr("Identical images")
+                                    : tr("Visual image comparison"));
+        m_switchToImageBtn->setVisible(true);
+        m_stack->setCurrentWidget(m_imageDiffWidget);
+        m_mergeBar->setVisible(false);
+        updateNavigationControls();
+        return;
+    }
+
     if (m_result.isBinary) {
+        m_switchToImageBtn->setVisible(m_isImagePair);
         renderBinary();
         m_stack->setCurrentWidget(m_binaryWidget);
         m_mergeBar->setVisible(false);
@@ -894,43 +1554,55 @@ void DiffViewerWidget::renderResult(bool resetScroll) {
         return;
     }
 
+    QString summary;
     if (m_result.leftExists && m_result.rightExists && m_result.identical) {
-        m_summaryLabel->setText(tr("Identical files (%1 lines)")
-                                    .arg(m_result.stats.equalLines));
-    } else if (m_result.leftExists && !m_result.rightExists && m_rightLines.isEmpty()) {
-        m_summaryLabel->setText(tr("Left only (%1 lines)")
-                                    .arg(m_result.stats.deletedLines));
-    } else if (!m_result.leftExists && m_result.rightExists && m_leftLines.isEmpty()) {
-        m_summaryLabel->setText(tr("Right only (%1 lines)")
-                                    .arg(m_result.stats.addedLines));
+        summary = tr("Identical (%1 lines)").arg(m_result.stats.equalLines);
+    } else if (!m_isScratchpad && m_result.leftExists && !m_result.rightExists && m_rightLines.isEmpty()) {
+        summary = tr("Left only (%1 lines)").arg(m_result.stats.deletedLines);
+    } else if (!m_isScratchpad && !m_result.leftExists && m_result.rightExists && m_leftLines.isEmpty()) {
+        summary = tr("Right only (%1 lines)").arg(m_result.stats.addedLines);
     } else {
-        m_summaryLabel->setText(
-            tr("+%1 added, -%2 deleted, ~%3 modified (%4 hunks)")
-                .arg(m_result.stats.addedLines)
-                .arg(m_result.stats.deletedLines)
-                .arg(m_result.stats.modifiedLines)
-                .arg(m_result.hunks.size()));
+        summary = tr("+%1 added, -%2 deleted, ~%3 modified (%4 hunks)")
+                      .arg(m_result.stats.addedLines)
+                      .arg(m_result.stats.deletedLines)
+                      .arg(m_result.stats.modifiedLines)
+                      .arg(m_result.hunks.size());
     }
+    if (!m_normalizationNotice.isEmpty()) {
+        summary += QLatin1Char(' ') + m_normalizationNotice;
+    }
+    m_summaryLabel->setText(summary);
 
     if (m_viewModeCombo->currentIndex() == 0) {
         renderSideBySide(resetScroll);
-        m_stack->setCurrentWidget(m_sideBySideSplitter);
+        m_stack->setCurrentWidget(m_sideBySidePage);
     } else {
         renderUnified();
         m_stack->setCurrentWidget(m_unifiedPane);
     }
 
+    int activeStart = -1;
+    int activeCount = 0;
     if (!m_result.hunks.isEmpty()) {
         if (m_currentHunkIndex < 0 || m_currentHunkIndex >= m_result.hunks.size()) {
             m_currentHunkIndex = 0;
         }
         const DiffHunk &hunk = m_result.hunks[m_currentHunkIndex];
+        activeStart = hunk.startRow;
+        activeCount = hunk.rowCount;
         if (m_viewModeCombo->currentIndex() == 0) {
             m_leftPane->setActiveHunkRange(hunk.startRow, hunk.rowCount);
             m_rightPane->setActiveHunkRange(hunk.startRow, hunk.rowCount);
         }
     } else {
         m_currentHunkIndex = -1;
+    }
+
+    m_overviewBar->setDiffRows(m_result.rows, activeStart, activeCount);
+    updateOverviewMetrics();
+
+    if (m_searchBar->isVisible() && !m_searchEdit->text().isEmpty()) {
+        onSearchParametersChanged();
     }
 
     updateNavigationControls();
@@ -1100,16 +1772,17 @@ void DiffViewerWidget::updateNavigationControls() {
     const int total = m_result.hunks.size();
     const bool sideBySide = !m_result.isBinary && m_result.errorMessage.isEmpty() &&
                             hasActiveDiff() && (m_viewModeCombo->currentIndex() == 0);
+    const bool editable = sideBySide && !isNormalizedPreviewActive() && !m_readOnlySource;
     const bool hasHunks = sideBySide && total > 0;
 
     m_prevDiffBtn->setEnabled(hasHunks);
     m_nextDiffBtn->setEnabled(hasHunks);
-    m_copyHunkToRightBtn->setEnabled(hasHunks);
-    m_copyHunkToLeftBtn->setEnabled(hasHunks);
+    m_copyHunkToRightBtn->setEnabled(hasHunks && editable);
+    m_copyHunkToLeftBtn->setEnabled(hasHunks && editable);
 
     int selR1 = 0;
     int selR2 = 0;
-    const bool hasSelDiff = sideBySide && resolveSelectedDiffRange(m_leftPane, selR1, selR2);
+    const bool hasSelDiff = editable && resolveSelectedDiffRange(m_leftPane, selR1, selR2);
     m_copyLinesToRightBtn->setEnabled(hasSelDiff);
     m_copyLinesToLeftBtn->setEnabled(hasSelDiff);
 
@@ -1132,6 +1805,7 @@ void DiffViewerWidget::navigateNextDiff() {
     const DiffHunk &hunk = m_result.hunks[m_currentHunkIndex];
     m_leftPane->setActiveHunkRange(hunk.startRow, hunk.rowCount);
     m_rightPane->setActiveHunkRange(hunk.startRow, hunk.rowCount);
+    m_overviewBar->setDiffRows(m_result.rows, hunk.startRow, hunk.rowCount);
     m_leftPane->scrollToRow(hunk.startRow);
     updateNavigationControls();
 }
@@ -1145,6 +1819,7 @@ void DiffViewerWidget::navigatePreviousDiff() {
     const DiffHunk &hunk = m_result.hunks[m_currentHunkIndex];
     m_leftPane->setActiveHunkRange(hunk.startRow, hunk.rowCount);
     m_rightPane->setActiveHunkRange(hunk.startRow, hunk.rowCount);
+    m_overviewBar->setDiffRows(m_result.rows, hunk.startRow, hunk.rowCount);
     m_leftPane->scrollToRow(hunk.startRow);
     updateNavigationControls();
 }

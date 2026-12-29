@@ -1,10 +1,17 @@
 #include "ui/FolderCompareWidget.h"
 
+#include "core/ArchiveSupport.h"
+#include "core/HtmlReportGenerator.h"
 #include "models/FolderFilterProxyModel.h"
 #include "models/FolderTreeModel.h"
 #include "ui/DiffViewerWidget.h"
+#include "ui/FolderSyncDialog.h"
+#include "ui/PathHistoryCombo.h"
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QSaveFile>
+#include <QTemporaryDir>
 #include <QClipboard>
 #include <QComboBox>
 #include <QCompleter>
@@ -43,18 +50,24 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     // Fila de selectores de carpetas
     auto *pathLayout = new QHBoxLayout();
 
-    auto *fsModel = new QFileSystemModel(this);
-    fsModel->setFilter(QDir::AllDirs | QDir::NoDotAndDotDot);
-    fsModel->setRootPath(QDir::homePath());
-
-    m_leftEdit = new QLineEdit(this);
+    m_leftEdit = new PathHistoryCombo(QStringLiteral("history/folderLeft"),
+                                      PathHistoryCombo::PathKind::FoldersOrArchives, this);
     m_leftEdit->setMinimumWidth(80);
-    m_leftEdit->setPlaceholderText(tr("Left folder..."));
-    m_leftEdit->setCompleter(new QCompleter(fsModel, m_leftEdit));
+    m_leftEdit->setPlaceholderText(tr("Left folder or archive (.zip/.tar.gz)..."));
 
     auto *leftBrowseBtn = new QToolButton(this);
     leftBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open-folder")));
-    leftBrowseBtn->setToolTip(tr("Select left folder"));
+    leftBrowseBtn->setToolTip(tr("Select left folder (arrow: open archive)"));
+    leftBrowseBtn->setPopupMode(QToolButton::MenuButtonPopup);
+    auto *leftBrowseMenu = new QMenu(leftBrowseBtn);
+    leftBrowseMenu->addAction(QIcon::fromTheme(QStringLiteral("folder")), tr("Select folder..."),
+                              this, &FolderCompareWidget::browseLeftFolder);
+    leftBrowseMenu->addAction(QIcon::fromTheme(QStringLiteral("application-zip")),
+                              tr("Select archive (.zip, .tar, .tar.gz)..."),
+                              this, [this]() { browseArchive(true); });
+    leftBrowseMenu->addSeparator();
+    leftBrowseMenu->addAction(tr("Clear recent paths"), this, [this]() { m_leftEdit->clearHistory(); });
+    leftBrowseBtn->setMenu(leftBrowseMenu);
 
     auto *swapBtn = new QToolButton(this);
     swapBtn->setIcon(QIcon::fromTheme(QStringLiteral("object-flip-horizontal"),
@@ -62,14 +75,24 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     swapBtn->setText(QStringLiteral("⇄"));
     swapBtn->setToolTip(tr("Swap folders"));
 
-    m_rightEdit = new QLineEdit(this);
+    m_rightEdit = new PathHistoryCombo(QStringLiteral("history/folderRight"),
+                                       PathHistoryCombo::PathKind::FoldersOrArchives, this);
     m_rightEdit->setMinimumWidth(80);
-    m_rightEdit->setPlaceholderText(tr("Right folder..."));
-    m_rightEdit->setCompleter(new QCompleter(fsModel, m_rightEdit));
+    m_rightEdit->setPlaceholderText(tr("Right folder or archive (.zip/.tar.gz)..."));
 
     auto *rightBrowseBtn = new QToolButton(this);
     rightBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open-folder")));
-    rightBrowseBtn->setToolTip(tr("Select right folder"));
+    rightBrowseBtn->setToolTip(tr("Select right folder (arrow: open archive)"));
+    rightBrowseBtn->setPopupMode(QToolButton::MenuButtonPopup);
+    auto *rightBrowseMenu = new QMenu(rightBrowseBtn);
+    rightBrowseMenu->addAction(QIcon::fromTheme(QStringLiteral("folder")), tr("Select folder..."),
+                               this, &FolderCompareWidget::browseRightFolder);
+    rightBrowseMenu->addAction(QIcon::fromTheme(QStringLiteral("application-zip")),
+                               tr("Select archive (.zip, .tar, .tar.gz)..."),
+                               this, [this]() { browseArchive(false); });
+    rightBrowseMenu->addSeparator();
+    rightBrowseMenu->addAction(tr("Clear recent paths"), this, [this]() { m_rightEdit->clearHistory(); });
+    rightBrowseBtn->setMenu(rightBrowseMenu);
 
     m_modeCombo = new QComboBox(this);
     m_modeCombo->addItem(tr("Byte-by-byte"));
@@ -133,6 +156,29 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     filterLayout->addWidget(m_searchEdit, 1);
     filterLayout->addWidget(new QLabel(tr("Ignore:"), this));
     filterLayout->addWidget(m_ignoreEdit);
+
+    m_gitIgnoreCheck = new QCheckBox(QStringLiteral(".gitignore"), this);
+    m_gitIgnoreCheck->setToolTip(tr("Skip files ignored by .gitignore rules found in each folder"));
+    m_gitIgnoreCheck->setChecked(settings.value(QStringLiteral("folder/respectGitIgnore"), true).toBool());
+    filterLayout->addWidget(m_gitIgnoreCheck);
+
+    m_syncBtn = new QToolButton(this);
+    m_syncBtn->setIcon(QIcon::fromTheme(QStringLiteral("folder-sync"),
+                                        QIcon::fromTheme(QStringLiteral("view-refresh"))));
+    m_syncBtn->setText(tr("Synchronize..."));
+    m_syncBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_syncBtn->setToolTip(tr("Preview and synchronize both folders (mirror, update or two-way)"));
+    m_syncBtn->setEnabled(false);
+    filterLayout->addWidget(m_syncBtn);
+
+    m_exportBtn = new QToolButton(this);
+    m_exportBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-export"),
+                                          QIcon::fromTheme(QStringLiteral("text-html"))));
+    m_exportBtn->setText(tr("Report"));
+    m_exportBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_exportBtn->setToolTip(tr("Export folder comparison as an HTML report"));
+    m_exportBtn->setEnabled(false);
+    filterLayout->addWidget(m_exportBtn);
     mainLayout->addLayout(filterLayout);
 
     // Barra de progreso durante escaneo
@@ -234,8 +280,16 @@ FolderCompareWidget::FolderCompareWidget(QWidget *parent)
     connect(swapBtn, &QToolButton::clicked, this, &FolderCompareWidget::swapFolders);
     connect(m_compareBtn, &QPushButton::clicked, this, &FolderCompareWidget::onCompareOrCancelClicked);
 
-    connect(m_leftEdit, &QLineEdit::returnPressed, this, &FolderCompareWidget::startComparison);
-    connect(m_rightEdit, &QLineEdit::returnPressed, this, &FolderCompareWidget::startComparison);
+    connect(m_leftEdit, &PathHistoryCombo::returnPressed, this, &FolderCompareWidget::startComparison);
+    connect(m_rightEdit, &PathHistoryCombo::returnPressed, this, &FolderCompareWidget::startComparison);
+    connect(m_leftEdit, &PathHistoryCombo::pathsDropped, this, [this](const QStringList &p) {
+        onPathsDropped(true, p);
+    });
+    connect(m_rightEdit, &PathHistoryCombo::pathsDropped, this, [this](const QStringList &p) {
+        onPathsDropped(false, p);
+    });
+    connect(m_syncBtn, &QToolButton::clicked, this, &FolderCompareWidget::openSyncDialog);
+    connect(m_exportBtn, &QToolButton::clicked, this, &FolderCompareWidget::exportHtmlReport);
 
     connect(m_filterModifiedBtn, &QToolButton::toggled, m_proxy, &FolderFilterProxyModel::setShowModified);
     connect(m_filterLeftOnlyBtn, &QToolButton::toggled, m_proxy, &FolderFilterProxyModel::setShowLeftOnly);
@@ -391,6 +445,7 @@ FolderCompareOptions FolderCompareWidget::buildOptions() const {
     opts.mode = (m_modeCombo->currentIndex() == 0)
                     ? FolderCompareMode::ByteByByte
                     : FolderCompareMode::SizeAndMtime;
+    opts.respectGitIgnore = m_gitIgnoreCheck->isChecked();
     opts.ignorePatterns.clear();
     const QStringList parts = m_ignoreEdit->text().split(QLatin1Char(','), Qt::SkipEmptyParts);
     for (const QString &part : parts) {
@@ -413,6 +468,7 @@ void FolderCompareWidget::onCompareOrCancelClicked() {
 void FolderCompareWidget::setBusy(bool busy) {
     m_isBusy = busy;
     m_progressBar->setVisible(busy);
+    updateActionButtons();
     if (busy) {
         m_compareBtn->setText(tr("Cancel"));
         m_compareBtn->setIcon(QIcon::fromTheme(QStringLiteral("process-stop")));
@@ -446,6 +502,10 @@ void FolderCompareWidget::startComparison() {
     settings.setValue(QStringLiteral("folder/lastLeft"), left);
     settings.setValue(QStringLiteral("folder/lastRight"), right);
     settings.setValue(QStringLiteral("folder/ignorePatterns"), m_ignoreEdit->text().trimmed());
+    settings.setValue(QStringLiteral("folder/respectGitIgnore"), m_gitIgnoreCheck->isChecked());
+    m_leftEdit->addToHistory(left);
+    m_rightEdit->addToHistory(right);
+    emit comparisonStarted(left, right);
 
     m_diffViewer->clearView(tr("Scanning folders..."));
     m_model->clear();
@@ -498,7 +558,16 @@ void FolderCompareWidget::onComparisonFinished() {
         return;
     }
 
+    m_effectiveLeftRoot = m_pendingResult.effectiveLeftRoot;
+    m_effectiveRightRoot = m_pendingResult.effectiveRightRoot;
+    m_leftArchiveDir = m_pendingResult.leftArchiveTempDir;
+    m_rightArchiveDir = m_pendingResult.rightArchiveTempDir;
+    m_leftIsArchive = m_pendingResult.leftIsArchive;
+    m_rightIsArchive = m_pendingResult.rightIsArchive;
+    m_diffViewer->setReadOnlySource(isArchiveComparison());
+
     m_model->setRootEntry(std::move(m_pendingResult.root));
+    updateActionButtons();
 
     m_syncingExpand = true;
     m_leftTreeView->expandToDepth(1);
@@ -590,7 +659,7 @@ QString FolderCompareWidget::resolvedEntryPath(const FolderEntry *entry, bool le
     if (!existing.isEmpty()) {
         return existing;
     }
-    const QString root = leftSide ? leftRoot() : rightRoot();
+    const QString root = effectiveRoot(leftSide);
     if (root.isEmpty() || entry->relativePath.isEmpty()) {
         return {};
     }
@@ -755,8 +824,13 @@ void FolderCompareWidget::copyFileSide(FolderEntry *entry, bool leftToRight) {
         return;
     }
 
+    if (isArchiveComparison()) {
+        QMessageBox::information(this, QStringLiteral("Comparito"),
+                                 tr("Archives are opened read-only; extract them to a folder to copy files."));
+        return;
+    }
     const QString srcPath = leftToRight ? entry->leftPath : entry->rightPath;
-    const QString dstRoot = leftToRight ? rightRoot() : leftRoot();
+    const QString dstRoot = effectiveRoot(!leftToRight);
     const QString dstPath = QDir(dstRoot).filePath(entry->relativePath);
 
     if (srcPath.isEmpty() || !QFile::exists(srcPath)) {
@@ -819,14 +893,14 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
 
         menu.addSeparator();
 
-        if (entry->leftExists && entry->status != CompareStatus::Identical) {
+        if (entry->leftExists && entry->status != CompareStatus::Identical && !isArchiveComparison()) {
             auto *copyR = menu.addAction(QIcon::fromTheme(QStringLiteral("go-next")),
                                          tr("Copy Left → Right"));
             connect(copyR, &QAction::triggered, this, [this, entry]() {
                 copyFileSide(entry, true);
             });
         }
-        if (entry->rightExists && entry->status != CompareStatus::Identical) {
+        if (entry->rightExists && entry->status != CompareStatus::Identical && !isArchiveComparison()) {
             auto *copyL = menu.addAction(QIcon::fromTheme(QStringLiteral("go-previous")),
                                          tr("Copy Right → Left"));
             connect(copyL, &QAction::triggered, this, [this, entry]() {
@@ -864,6 +938,102 @@ void FolderCompareWidget::onContextMenuRequested(const QPoint &pos) {
     });
 
     menu.exec(sourceTree->viewport()->mapToGlobal(pos));
+}
+
+QString FolderCompareWidget::effectiveRoot(bool leftSide) const {
+    const QString eff = leftSide ? m_effectiveLeftRoot : m_effectiveRightRoot;
+    if (!eff.isEmpty() && m_model->rootEntry()) {
+        return eff;
+    }
+    return leftSide ? leftRoot() : rightRoot();
+}
+
+bool FolderCompareWidget::hasComparisonResult() const {
+    return m_model->rootEntry() != nullptr;
+}
+
+void FolderCompareWidget::updateActionButtons() {
+    const bool hasResult = hasComparisonResult() && !m_isBusy;
+    m_syncBtn->setEnabled(hasResult && !isArchiveComparison());
+    m_syncBtn->setToolTip(isArchiveComparison()
+                              ? tr("Synchronization is not available for read-only archives")
+                              : tr("Preview and synchronize both folders (mirror, update or two-way)"));
+    m_exportBtn->setEnabled(hasResult);
+}
+
+void FolderCompareWidget::browseArchive(bool leftSide) {
+    PathHistoryCombo *edit = leftSide ? m_leftEdit : m_rightEdit;
+    const QString start = edit->text().isEmpty() ? QDir::homePath() : QFileInfo(edit->text()).absolutePath();
+    const QString path = QFileDialog::getOpenFileName(
+        this,
+        leftSide ? tr("Select left archive") : tr("Select right archive"),
+        start,
+        tr("Archives (*.zip *.tar *.tar.gz *.tgz);;All files (*)"));
+    if (!path.isEmpty()) {
+        edit->setText(path);
+        updatePaneHeaders();
+    }
+}
+
+void FolderCompareWidget::onPathsDropped(bool leftSide, const QStringList &paths) {
+    if (paths.isEmpty()) {
+        return;
+    }
+    if (paths.size() >= 2) {
+        m_leftEdit->setText(paths.at(0));
+        m_rightEdit->setText(paths.at(1));
+        updatePaneHeaders();
+        startComparison();
+        return;
+    }
+    (leftSide ? m_leftEdit : m_rightEdit)->setText(paths.first());
+    updatePaneHeaders();
+    if (!leftRoot().isEmpty() && !rightRoot().isEmpty()) {
+        startComparison();
+    }
+}
+
+void FolderCompareWidget::openSyncDialog() {
+    FolderEntry *root = m_model->rootEntry();
+    if (!root || isArchiveComparison() || m_isBusy) {
+        return;
+    }
+    if (!m_diffViewer->confirmSaveOrDiscard()) {
+        return;
+    }
+    FolderSyncDialog dlg(root, effectiveRoot(true), effectiveRoot(false), this);
+    dlg.exec();
+    if (dlg.didExecute()) {
+        const SyncExecutionResult res = dlg.executionResult();
+        emit statusMessageRequested(tr("Synchronization finished: %1 copied, %2 deleted, %3 errors")
+                                        .arg(res.copiedCount)
+                                        .arg(res.deletedCount)
+                                        .arg(res.errors.size()));
+        startComparison();
+    }
+}
+
+void FolderCompareWidget::exportHtmlReport() {
+    FolderEntry *root = m_model->rootEntry();
+    if (!root) {
+        return;
+    }
+    const QString outPath = QFileDialog::getSaveFileName(
+        this,
+        tr("Export Folder Comparison Report"),
+        QDir(QDir::homePath()).filePath(QStringLiteral("comparito-folders-report.html")),
+        tr("HTML Report (*.html)"));
+    if (outPath.isEmpty()) {
+        return;
+    }
+    const QByteArray html = HtmlReportGenerator::generateFolderDiffHtml(root, leftRoot(), rightRoot()).toUtf8();
+    QSaveFile out(outPath);
+    if (!out.open(QIODevice::WriteOnly) || out.write(html) != html.size() || !out.commit()) {
+        QMessageBox::warning(this, tr("Export error"),
+                             tr("Could not write report to '%1':\n%2").arg(outPath, out.errorString()));
+        return;
+    }
+    emit statusMessageRequested(tr("Report exported: %1").arg(outPath));
 }
 
 } // namespace comparito

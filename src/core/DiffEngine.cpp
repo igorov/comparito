@@ -4,7 +4,11 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QStringDecoder>
+#else
 #include <QTextCodec>
+#endif
 
 #include <algorithm>
 #include <vector>
@@ -255,6 +259,14 @@ QString DiffEngine::decodeBytes(const QByteArray &data) {
     if (data.isEmpty()) {
         return {};
     }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    const QString decoded = utf8(data);
+    if (!utf8.hasError()) {
+        return decoded;
+    }
+    return QString::fromLatin1(data);
+#else
     QTextCodec *utf8 = QTextCodec::codecForName("UTF-8");
     if (utf8) {
         QTextCodec::ConverterState state;
@@ -264,6 +276,7 @@ QString DiffEngine::decodeBytes(const QByteArray &data) {
         }
     }
     return QString::fromLatin1(data);
+#endif
 }
 
 QStringList DiffEngine::splitLines(const QString &text) {
@@ -333,7 +346,7 @@ QStringList DiffEngine::applyDiffRows(const FileDiffResult &diff,
     }
 
     const int clampedStart = std::max(0, std::min(startRow, endRowInclusive));
-    const int clampedEnd = std::min(diff.rows.size() - 1, std::max(startRow, endRowInclusive));
+    const int clampedEnd = std::min(static_cast<int>(diff.rows.size()) - 1, std::max(startRow, endRowInclusive));
     if (clampedStart > clampedEnd) {
         return targetLines;
     }
@@ -567,7 +580,7 @@ FileDiffResult DiffEngine::compareTextLines(const QStringList &leftLines,
         }
 
         if (result.rows.size() > hunkStart) {
-            result.hunks.push_back({hunkStart, result.rows.size() - hunkStart});
+            result.hunks.push_back({hunkStart, static_cast<int>(result.rows.size()) - hunkStart});
         }
     }
 
