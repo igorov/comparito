@@ -1,3 +1,17 @@
+comparito (0.2.0-1) unstable; urgency=medium
+
+  * New upstream release:
+    - Dual Qt 5.15 and Qt 6 support (KDE Plasma 5 and Plasma 6).
+    - Interactive two-way editing and granular line/hunk merge.
+    - 3-way merge editor with git difftool/mergetool integration.
+    - Visual image comparison (side-by-side, swipe, alpha blend, pixel diff).
+    - JSON/XML/CSV structural normalization, syntax highlighting, and overview map.
+    - In-file search (Ctrl+F / Ctrl+G), scratchpad/clipboard diff, drag & drop history.
+    - .gitignore support, transparent ZIP/TAR archive comparison, folder sync preview.
+    - Self-contained HTML audit reports and KDE Dolphin service menu.
+
+ -- Ernesto Igor Laura Mamani <igorov87@gmail.com>  Tue, 29 Dec 2026 11:30:00 -0500
+
 comparito (0.1.2-1) unstable; urgency=medium
 
   * New upstream release:

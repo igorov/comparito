@@ -206,28 +206,34 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Adjuntar .deb, AppImage, Windows .zip y SHA-256 al GitHub Release
+      - name: Attach .deb, AppImage, Windows .zip and SHA-256 to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-          cp comparito_*_amd64.deb comparito-latest-amd64.deb
-          cp Comparito-*.AppImage Comparito-latest-x86_64.AppImage
-          cp Comparito-*-win64-portable.zip Comparito-latest-win64-portable.zip
+          DEB_VER=$(ls comparito_*_amd64.deb | grep -v 'latest' | head -n 1)
+          APPIMAGE_VER="Comparito-${GITHUB_REF_NAME}-x86_64.AppImage"
+          WINZIP_VER="Comparito-${GITHUB_REF_NAME}-win64-portable.zip"
+          cp "${DEB_VER}" comparito-latest-amd64.deb
+          cp "${APPIMAGE_VER}" Comparito-latest-x86_64.AppImage
+          cp "${WINZIP_VER}" Comparito-latest-win64-portable.zip
           ls -lh
           sha256sum \
-            comparito_*_amd64.deb \
+            "${DEB_VER}" \
             comparito-latest-amd64.deb \
-            Comparito-*.AppImage \
-            Comparito-*-win64-portable.zip > SHA256SUMS.txt
+            "${APPIMAGE_VER}" \
+            Comparito-latest-x86_64.AppImage \
+            "${WINZIP_VER}" \
+            Comparito-latest-win64-portable.zip > SHA256SUMS.txt
           gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
             || gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --title "Comparito ${GITHUB_REF_NAME}"
+          sleep 2
           gh release upload "${GITHUB_REF_NAME}" \
-            comparito_*_amd64.deb \
+            "${DEB_VER}" \
             comparito-latest-amd64.deb \
-            Comparito-*.AppImage \
+            "${APPIMAGE_VER}" \
             Comparito-latest-x86_64.AppImage \
-            Comparito-*-win64-portable.zip \
+            "${WINZIP_VER}" \
             Comparito-latest-win64-portable.zip \
             SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \

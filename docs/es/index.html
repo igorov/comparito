@@ -13,8 +13,8 @@
     } catch {}
   </script>
 
-  <title>Comparito — Comparador nativo de archivos y carpetas para Linux (Qt 5 / KDE Plasma)</title>
-  <meta name="description" content="Comparito es una aplicación libre de escritorio en C++20 y Qt 5 para comparar archivos y carpetas lado a lado con motor Myers intra-línea, SHA-256 binario e integración nativa con KDE Plasma y Debian.">
+  <title>Comparito — Comparador y fusionador nativo de archivos, carpetas, comprimidos e imágenes (Qt 5 / Qt 6)</title>
+  <meta name="description" content="Comparito es una aplicación libre en C++20 y Qt 5/Qt 6 con edición bidireccional, fusión 3-Way (git mergetool), normalización JSON/XML/CSV, comparación visual de imágenes, archivos ZIP/TAR, sincronización de carpetas con vista previa, reportes HTML y menú Dolphin.">
   <link rel="canonical" href="https://igorov.github.io/comparito/es/">
   <link rel="alternate" hreflang="en" href="https://igorov.github.io/comparito/">
   <link rel="alternate" hreflang="es" href="https://igorov.github.io/comparito/es/">
@@ -39,7 +39,7 @@
     "name": "Comparito",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux (Debian, Ubuntu, Fedora, Arch, AppImage), Windows 10/11 (x64)",
-    "softwareVersion": "0.1.3",
+    "softwareVersion": "0.2.0",
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
     "url": "https://igorov.github.io/comparito/es/",
     "downloadUrl": "https://github.com/igorov/comparito/releases/latest",
@@ -112,15 +112,17 @@
             <img src="../assets/comparito.svg" alt="" width="72" height="72">
           </div>
           <div class="badge-row">
+            <span class="pill">v0.2.0</span>
+            <span class="pill">Qt 5 y Qt 6</span>
             <span class="pill">Español / English</span>
-            <span class="pill">Debian / Ubuntu (.deb)</span>
+            <span class="pill">Debian (.deb)</span>
             <span class="pill">Linux (AppImage)</span>
             <span class="pill">Windows (.exe portable)</span>
             <span class="pill">AGPL-3.0</span>
           </div>
-          <h1 id="titulo-principal" tabindex="-1">Compara archivos y carpetas a velocidad nativa en Linux</h1>
+          <h1 id="titulo-principal" tabindex="-1">Compara y fusiona archivos, carpetas, comprimidos e imágenes a velocidad nativa</h1>
           <p class="hero-lead">
-            Doble árbol sincronizado estilo maestro-detalle, motor de diferencias <strong>Myers</strong> con resaltado intra-línea e inspección binaria <strong>SHA-256</strong>, diseñado para integrarse de forma limpia en <strong>KDE Plasma</strong> y <strong>Debian</strong>.
+            La velocidad en C++20 y las funciones prácticas de las herramientas comerciales — <strong>edición y fusión por líneas</strong>, <strong>3-Way Merge</strong>, <strong>normalización JSON/XML/CSV</strong>, <strong>comparación visual de imágenes</strong>, <strong>archivos ZIP/TAR</strong> y <strong>sincronización con vista previa</strong> — en una interfaz limpia <strong>Qt 5 / Qt 6</strong>.
           </p>
 
           <div class="cta-group">
@@ -159,9 +161,9 @@
     <section id="caracteristicas" class="section section-alt">
       <div class="container">
         <div class="section-header">
-          <h2>Todo lo que necesitas para auditar cambios sin fricción</h2>
+          <h2>Qué hace diferente a Comparito v0.2.0</h2>
           <p>
-            Construido en C++20 puro sobre Qt 5 Widgets, sin capas web embebidas ni consumo excesivo de memoria.
+            C++20 puro + Qt Base (<strong>Qt 5.15 y Qt 6</strong>) — sin Electron, sin bloqueos de Python, cero dependencias extra y funciones propias de herramientas comerciales.
           </p>
         </div>
 
@@ -169,36 +171,25 @@
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
-              </svg>
-            </div>
-            <h3>Doble árbol sincronizado</h3>
-            <p>
-              Explora carpetas izquierda y derecha en paralelo con desplazamiento, expansión y selección sincronizados, vista previa inmediata abajo y copia directa <em>Izquierda ↔ Derecha</em> con confirmación.
-            </p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7"/>
               </svg>
             </div>
-            <h3>Motor Myers intra-línea</h3>
+            <h3>Edición directa y fusión por líneas</h3>
             <p>
-              Detecta inserciones, eliminaciones y reemplazos resaltando exactamente los caracteres modificados dentro de cada línea, en vista <strong>Lado a lado</strong> o <strong>Unificada</strong> y con opción de ignorar espacios.
+              Edita ambos paneles, transfiere <strong>líneas individuales</strong> o bloques completos con flechas clicables en el margen (<code>→</code> / <code>←</code>), <code>Undo</code>/<code>Redo</code> unificado, resaltado de sintaxis (10 lenguajes), minimapa y búsqueda <code>Ctrl+F</code> / <code>Ctrl+G</code>.
             </p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                <circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/>
+                <path d="M6 9v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V9"/>
               </svg>
             </div>
-            <h3>Escaneo asíncrono y filtros</h3>
+            <h3>3-Way Merge e integración con Git</h3>
             <p>
-              Compara árboles grandes en segundo plano (<em>Byte a byte</em> o <em>Tamaño + fecha</em>) con cancelación instantánea, contadores por estado, filtro rápido (<kbd>Ctrl+F</kbd>) y exclusiones glob como <code>.git, build, node_modules</code>.
+              Editor limpio <code>Local / Base / Remote</code> (<kbd>Ctrl+M</kbd>) con autofusión, salto <kbd>F8</kbd>, atajos <kbd>Alt+1/2/3</kbd> y soporte nativo para <code>git difftool</code> / <code>git mergetool</code> (<code>--merge</code>, <code>-o</code>).
             </p>
           </article>
 
@@ -209,9 +200,21 @@
                 <path d="M8 8h2v8H8zM14 8h2v8h-2z"/>
               </svg>
             </div>
-            <h3>Inspección binaria SHA-256</h3>
+            <h3>JSON/XML/CSV e imágenes</h3>
             <p>
-              Cuando un archivo no es texto, Comparito calcula las sumas criptográficas <strong>SHA-256</strong> de ambos lados, localiza el desplazamiento exacto del primer byte distinto y muestra un volcado hexadecimal + ASCII paralelo.
+              Normaliza <strong>JSON</strong> (claves ordenadas), <strong>XML</strong> (canónico) y tablas <strong>CSV/TSV</strong> antes de comparar. Compara imágenes en modo <em>Lado a lado</em>, <em>Cortina deslizable</em>, <em>Mezcla alfa</em> y <em>Mapa de píxeles</em>, más volcado hexadecimal <strong>SHA-256</strong>.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>
+              </svg>
+            </div>
+            <h3>Carpetas, .gitignore, ZIP/TAR y Sync</h3>
+            <p>
+              Escaneo asíncrono de doble árbol sincronizado con reglas <strong><code>.gitignore</code></strong>, comparación transparente de <strong><code>.zip</code> / <code>.tar</code> / <code>.tar.gz</code></strong> y <strong>vista previa de sincronización</strong> (Espejo, Actualizar, Bidireccional).
             </p>
           </article>
 
@@ -222,9 +225,9 @@
                 <path d="m7 10 3 2-3 2M12 14h5"/>
               </svg>
             </div>
-            <h3>Integración KDE Plasma y CLI</h3>
+            <h3>Portapapeles, HTML y Dolphin</h3>
             <p>
-              Respeta el tema del sistema Breeze, diálogos nativos, lanzador FreeDesktop, metadatos AppStream para KDE Discover, página de manual <code>man comparito</code> y apertura directa de rutas desde la terminal.
+              Compara fragmentos del portapapeles sin crear archivos (<kbd>Ctrl+N</kbd>), arrastra y suelta con historial, exporta <strong>reportes HTML5</strong> (<kbd>Ctrl+E</kbd>) y usa el menú contextual en <strong>KDE Dolphin</strong>.
             </p>
           </article>
 
@@ -234,9 +237,9 @@
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
               </svg>
             </div>
-            <h3>Empaquetado Debian y AGPL-3.0</h3>
+            <h3>Dual Qt 5 / Qt 6 y AGPL-3.0</h3>
             <p>
-              Código 100 % libre bajo licencia <strong>GNU AGPL-3.0</strong>, sin telemetría ni conexiones externas, con estructura oficial <code>debian/</code> auditada mediante <code>lintian</code> e integración continua en Debian 12.
+              Compila de forma nativa en <strong>Qt 5.15</strong> (Debian 12 / Plasma 5) y <strong>Qt 6</strong> (Plasma 6, Fedora, Arch, Ubuntu 24.04). 100 % libre bajo <strong>GNU AGPL-3.0</strong> con CI automático para Debian, Qt 6, AppImage y Windows.
             </p>
           </article>
         </div>
@@ -427,8 +430,14 @@ comparito
 # Comparar dos carpetas recursivamente
 comparito ~/proyectos/version-anterior ~/proyectos/version-actual
 
-# Comparar dos archivos directamente
+# Comparar dos archivos o imágenes directamente
 comparito config.produccion.yml config.staging.yml
+
+# Comparar texto del portapapeles sin archivos temporales
+comparito --scratchpad
+
+# Usar como git mergetool (fusión a 3 vías)
+comparito --merge local.txt base.txt remote.txt -o merged.txt
 
 # Consultar opciones y manual
 comparito --help
@@ -494,8 +503,28 @@ man comparito</code></pre>
               </tr>
               <tr>
                 <th scope="row">Enfocar filtro rápido del árbol</th>
-                <td><kbd>Ctrl</kbd> + <kbd>F</kbd></td>
-                <td>Cambia al árbol de carpetas y selecciona el buscador</td>
+                <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td>
+                <td>Cambia al árbol de carpetas y selecciona el filtro</td>
+              </tr>
+              <tr>
+                <th scope="row">Buscar en código / Ir a línea</th>
+                <td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>Ctrl</kbd> + <kbd>G</kbd></td>
+                <td>Dentro de los paneles del editor diff</td>
+              </tr>
+              <tr>
+                <th scope="row">Nuevo Bloc / Fusión 3 vías</th>
+                <td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>Ctrl</kbd> + <kbd>M</kbd></td>
+                <td>Abre una nueva pestaña cerrable</td>
+              </tr>
+              <tr>
+                <th scope="row">Copiar bloque / líneas seleccionadas</th>
+                <td><kbd>Alt</kbd> + <kbd>→/←</kbd> / <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>→/←</kbd></td>
+                <td>Editor diff interactivo bidireccional</td>
+              </tr>
+              <tr>
+                <th scope="row">Exportar reporte HTML / parche</th>
+                <td><kbd>Ctrl</kbd> + <kbd>E</kbd></td>
+                <td>Archivos, carpetas o Bloc</td>
               </tr>
               <tr>
                 <th scope="row">Recargar comparación actual</th>
