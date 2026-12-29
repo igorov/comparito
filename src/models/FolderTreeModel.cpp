@@ -270,10 +270,10 @@ QVariant FolderTreeModel::data(const QModelIndex &index, int role) const {
         return f;
     } else if (role == Qt::TextAlignmentRole) {
         if (col == ColLeftSize || col == ColRightSize) {
-            return QVariant(Qt::AlignRight | Qt::AlignVCenter);
+            return static_cast<int>(Qt::AlignRight | Qt::AlignVCenter);
         }
         if (col == ColStatus) {
-            return QVariant(Qt::AlignCenter);
+            return static_cast<int>(Qt::AlignCenter);
         }
     } else if (role == Qt::ToolTipRole) {
         if (!entry->errorMessage.isEmpty()) {

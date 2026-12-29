@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=all/allfiles;inode/directory;
+Actions=rememberLeft;compareWithLeft;compareSelected;
+X-KDE-Submenu=Comparito
+X-KDE-Submenu[es]=Comparito
+
+[Desktop Action rememberLeft]
+Name=Select as Left Side
+Name[es]=Seleccionar como lado izquierdo
+Icon=comparito
+Exec=comparito --remember-left %f
+
+[Desktop Action compareWithLeft]
+Name=Compare with Left Side
+Name[es]=Comparar con lado izquierdo
+Icon=comparito
+Exec=comparito --compare-with-left %f
+
+[Desktop Action compareSelected]
+Name=Compare Selected (2 items)
+Name[es]=Comparar seleccionados (2 elementos)
+Icon=comparito
+Exec=comparito %F

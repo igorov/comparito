@@ -1,10 +1,12 @@
 #pragma once
 
 #include "core/FolderEntry.h"
+#include "core/GitIgnoreMatcher.h"
 
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 
 #include <atomic>
 #include <memory>
@@ -26,12 +28,19 @@ struct FolderCompareOptions {
         QStringLiteral("__pycache__")
     };
     bool ignoreHidden = false;
+    bool respectGitIgnore = true;
     int mtimeToleranceSeconds = 2;
 };
 
 struct FolderCompareResult {
     QString leftRoot;
     QString rightRoot;
+    QString effectiveLeftRoot;
+    QString effectiveRightRoot;
+    std::shared_ptr<QTemporaryDir> leftArchiveTempDir;
+    std::shared_ptr<QTemporaryDir> rightArchiveTempDir;
+    bool leftIsArchive = false;
+    bool rightIsArchive = false;
     std::unique_ptr<FolderEntry> root;
     bool cancelled = false;
     QString errorMessage;
@@ -67,6 +76,8 @@ private:
                        const QString &leftDir,
                        const QString &rightDir,
                        const FolderCompareOptions &options,
+                       const GitIgnoreMatcher &leftGitIgnore,
+                       const GitIgnoreMatcher &rightGitIgnore,
                        int &scannedCount);
 
     std::atomic_bool m_cancelled{false};

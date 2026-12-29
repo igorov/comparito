@@ -1,10 +1,13 @@
 #include "core/FolderComparator.h"
 
+#include "core/ArchiveSupport.h"
+
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QCoreApplication>
 #include <QMap>
+#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -25,7 +28,9 @@ EntryKind detectEntryKind(const QFileInfo &fi) {
 }
 
 QMap<QString, QFileInfo> listDirectoryEntries(const QString &dirPath,
-                                              const FolderCompareOptions &options) {
+                                              const QString &parentRelPath,
+                                              const FolderCompareOptions &options,
+                                              const GitIgnoreMatcher *gitMatcher) {
     QMap<QString, QFileInfo> map;
     if (dirPath.isEmpty()) {
         return map;
@@ -43,6 +48,14 @@ QMap<QString, QFileInfo> listDirectoryEntries(const QString &dirPath,
         const QString name = fi.fileName();
         if (FolderComparator::shouldIgnore(name, options)) {
             continue;
+        }
+        if (options.respectGitIgnore && gitMatcher) {
+            const QString rel = parentRelPath.isEmpty()
+                                    ? name
+                                    : (parentRelPath + QLatin1Char('/') + name);
+            if (gitMatcher->isIgnored(rel, fi.isDir() && !fi.isSymLink())) {
+                continue;
+            }
         }
         map.insert(name, fi);
     }
@@ -69,8 +82,8 @@ bool FolderComparator::shouldIgnore(const QString &name,
         if (pattern.isEmpty()) {
             continue;
         }
-        QRegExp rx(pattern, Qt::CaseSensitive, QRegExp::Wildcard);
-        if (rx.exactMatch(name)) {
+        const QRegularExpression rx(QRegularExpression::wildcardToRegularExpression(pattern));
+        if (rx.match(name).hasMatch()) {
             return true;
         }
     }
@@ -125,19 +138,56 @@ FolderCompareResult FolderComparator::compare(const QString &leftRoot,
     FolderCompareResult result;
     result.leftRoot = QDir::cleanPath(leftRoot);
     result.rightRoot = QDir::cleanPath(rightRoot);
+    result.effectiveLeftRoot = result.leftRoot;
+    result.effectiveRightRoot = result.rightRoot;
 
-    QFileInfo leftFi(result.leftRoot);
-    QFileInfo rightFi(result.rightRoot);
+    const QFileInfo leftFi(result.leftRoot);
+    const QFileInfo rightFi(result.rightRoot);
 
-    if (!leftFi.exists() || !leftFi.isDir()) {
-        result.errorMessage = QCoreApplication::translate("FolderComparator",
-                                                          "Left folder does not exist or is not a directory: %1")
+    if (ArchiveSupport::isSupportedArchivePath(result.leftRoot)) {
+        result.leftIsArchive = true;
+        result.leftArchiveTempDir = std::make_shared<QTemporaryDir>();
+        if (!result.leftArchiveTempDir->isValid()) {
+            result.errorMessage = QCoreApplication::translate(
+                "FolderComparator", "Could not create temporary directory to extract left archive.");
+            return result;
+        }
+        emit progressUpdated(0, QCoreApplication::translate("FolderComparator", "Extracting %1...")
+                                    .arg(leftFi.fileName()));
+        QString archErr;
+        if (!ArchiveSupport::extractArchiveToDir(result.leftRoot, result.leftArchiveTempDir->path(), &archErr)) {
+            result.errorMessage = archErr;
+            return result;
+        }
+        result.effectiveLeftRoot = result.leftArchiveTempDir->path();
+    } else if (!leftFi.exists() || !leftFi.isDir()) {
+        result.errorMessage = QCoreApplication::translate(
+                                  "FolderComparator",
+                                  "Left path does not exist or is not a folder/archive: %1")
                                   .arg(result.leftRoot);
         return result;
     }
-    if (!rightFi.exists() || !rightFi.isDir()) {
-        result.errorMessage = QCoreApplication::translate("FolderComparator",
-                                                          "Right folder does not exist or is not a directory: %1")
+
+    if (ArchiveSupport::isSupportedArchivePath(result.rightRoot)) {
+        result.rightIsArchive = true;
+        result.rightArchiveTempDir = std::make_shared<QTemporaryDir>();
+        if (!result.rightArchiveTempDir->isValid()) {
+            result.errorMessage = QCoreApplication::translate(
+                "FolderComparator", "Could not create temporary directory to extract right archive.");
+            return result;
+        }
+        emit progressUpdated(0, QCoreApplication::translate("FolderComparator", "Extracting %1...")
+                                    .arg(rightFi.fileName()));
+        QString archErr;
+        if (!ArchiveSupport::extractArchiveToDir(result.rightRoot, result.rightArchiveTempDir->path(), &archErr)) {
+            result.errorMessage = archErr;
+            return result;
+        }
+        result.effectiveRightRoot = result.rightArchiveTempDir->path();
+    } else if (!rightFi.exists() || !rightFi.isDir()) {
+        result.errorMessage = QCoreApplication::translate(
+                                  "FolderComparator",
+                                  "Right path does not exist or is not a folder/archive: %1")
                                   .arg(result.rightRoot);
         return result;
     }
@@ -145,16 +195,24 @@ FolderCompareResult FolderComparator::compare(const QString &leftRoot,
     result.root = std::make_unique<FolderEntry>();
     result.root->name = QStringLiteral("/");
     result.root->relativePath = QString();
-    result.root->leftPath = result.leftRoot;
-    result.root->rightPath = result.rightRoot;
+    result.root->leftPath = result.effectiveLeftRoot;
+    result.root->rightPath = result.effectiveRightRoot;
     result.root->kind = EntryKind::Directory;
     result.root->leftKind = EntryKind::Directory;
     result.root->rightKind = EntryKind::Directory;
     result.root->leftExists = true;
     result.root->rightExists = true;
 
+    GitIgnoreMatcher leftGit;
+    GitIgnoreMatcher rightGit;
     int scannedCount = 0;
-    scanDirectory(result.root.get(), result.leftRoot, result.rightRoot, options, scannedCount);
+    scanDirectory(result.root.get(),
+                  result.effectiveLeftRoot,
+                  result.effectiveRightRoot,
+                  options,
+                  leftGit,
+                  rightGit,
+                  scannedCount);
 
     if (isCancelled()) {
         result.cancelled = true;
@@ -168,13 +226,30 @@ void FolderComparator::scanDirectory(FolderEntry *dirNode,
                                      const QString &leftDir,
                                      const QString &rightDir,
                                      const FolderCompareOptions &options,
+                                     const GitIgnoreMatcher &parentLeftGit,
+                                     const GitIgnoreMatcher &parentRightGit,
                                      int &scannedCount) {
     if (isCancelled()) {
         return;
     }
 
-    const QMap<QString, QFileInfo> leftEntries = listDirectoryEntries(leftDir, options);
-    const QMap<QString, QFileInfo> rightEntries = listDirectoryEntries(rightDir, options);
+    GitIgnoreMatcher leftGit = parentLeftGit;
+    GitIgnoreMatcher rightGit = parentRightGit;
+    if (options.respectGitIgnore) {
+        if (!leftDir.isEmpty()) {
+            leftGit.addRulesFromFile(QDir(leftDir).filePath(QStringLiteral(".gitignore")),
+                                     dirNode->relativePath);
+        }
+        if (!rightDir.isEmpty()) {
+            rightGit.addRulesFromFile(QDir(rightDir).filePath(QStringLiteral(".gitignore")),
+                                      dirNode->relativePath);
+        }
+    }
+
+    const QMap<QString, QFileInfo> leftEntries =
+        listDirectoryEntries(leftDir, dirNode->relativePath, options, &leftGit);
+    const QMap<QString, QFileInfo> rightEntries =
+        listDirectoryEntries(rightDir, dirNode->relativePath, options, &rightGit);
 
     QSet<QString> allNamesSet;
     for (auto it = leftEntries.constBegin(); it != leftEntries.constEnd(); ++it) {
@@ -230,13 +305,13 @@ void FolderComparator::scanDirectory(FolderEntry *dirNode,
             child->kind = child->leftKind;
             child->status = CompareStatus::LeftOnly;
             if (child->kind == EntryKind::Directory) {
-                scanDirectory(child.get(), child->leftPath, QString(), options, scannedCount);
+                scanDirectory(child.get(), child->leftPath, QString(), options, leftGit, rightGit, scannedCount);
             }
         } else if (!inLeft && inRight) {
             child->kind = child->rightKind;
             child->status = CompareStatus::RightOnly;
             if (child->kind == EntryKind::Directory) {
-                scanDirectory(child.get(), QString(), child->rightPath, options, scannedCount);
+                scanDirectory(child.get(), QString(), child->rightPath, options, leftGit, rightGit, scannedCount);
             }
         } else {
             if (child->leftKind != child->rightKind) {
@@ -244,7 +319,7 @@ void FolderComparator::scanDirectory(FolderEntry *dirNode,
                 child->status = CompareStatus::TypeMismatch;
             } else if (child->leftKind == EntryKind::Directory) {
                 child->kind = EntryKind::Directory;
-                scanDirectory(child.get(), child->leftPath, child->rightPath, options, scannedCount);
+                scanDirectory(child.get(), child->leftPath, child->rightPath, options, leftGit, rightGit, scannedCount);
             } else if (child->leftKind == EntryKind::Symlink) {
                 child->kind = EntryKind::Symlink;
                 const QString lt = QFileInfo(child->leftPath).symLinkTarget();

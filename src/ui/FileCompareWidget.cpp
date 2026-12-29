@@ -1,15 +1,13 @@
 #include "ui/FileCompareWidget.h"
 
 #include "ui/DiffViewerWidget.h"
+#include "ui/PathHistoryCombo.h"
 
-#include <QCompleter>
 #include <QDir>
 #include <QFileDialog>
-#include <QFileSystemModel>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
-#include <QLineEdit>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -22,14 +20,11 @@ FileCompareWidget::FileCompareWidget(QWidget *parent)
     layout->setContentsMargins(6, 6, 6, 6);
     layout->setSpacing(6);
 
-    auto *fsModel = new QFileSystemModel(this);
-    fsModel->setRootPath(QDir::homePath());
-
     auto *topLayout = new QHBoxLayout();
 
-    m_leftEdit = new QLineEdit(this);
-    m_leftEdit->setPlaceholderText(tr("Left file..."));
-    m_leftEdit->setCompleter(new QCompleter(fsModel, m_leftEdit));
+    m_leftEdit = new PathHistoryCombo(QStringLiteral("history/fileLeft"),
+                                      PathHistoryCombo::PathKind::Files, this);
+    m_leftEdit->setPlaceholderText(tr("Left file... (or drop two files here)"));
 
     auto *leftBrowseBtn = new QToolButton(this);
     leftBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
@@ -39,9 +34,9 @@ FileCompareWidget::FileCompareWidget(QWidget *parent)
     swapBtn->setText(QStringLiteral("⇄"));
     swapBtn->setToolTip(tr("Swap files"));
 
-    m_rightEdit = new QLineEdit(this);
+    m_rightEdit = new PathHistoryCombo(QStringLiteral("history/fileRight"),
+                                       PathHistoryCombo::PathKind::Files, this);
     m_rightEdit->setPlaceholderText(tr("Right file..."));
-    m_rightEdit->setCompleter(new QCompleter(fsModel, m_rightEdit));
 
     auto *rightBrowseBtn = new QToolButton(this);
     rightBrowseBtn->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
@@ -67,8 +62,19 @@ FileCompareWidget::FileCompareWidget(QWidget *parent)
     connect(rightBrowseBtn, &QToolButton::clicked, this, &FileCompareWidget::browseRightFile);
     connect(swapBtn, &QToolButton::clicked, this, &FileCompareWidget::swapFiles);
     connect(m_compareBtn, &QPushButton::clicked, this, &FileCompareWidget::compareNow);
-    connect(m_leftEdit, &QLineEdit::returnPressed, this, &FileCompareWidget::compareNow);
-    connect(m_rightEdit, &QLineEdit::returnPressed, this, &FileCompareWidget::compareNow);
+    connect(m_leftEdit, &PathHistoryCombo::returnPressed, this, &FileCompareWidget::compareNow);
+    connect(m_rightEdit, &PathHistoryCombo::returnPressed, this, &FileCompareWidget::compareNow);
+    connect(m_leftEdit, &PathHistoryCombo::pathsDropped, this, [this](const QStringList &p) {
+        onPathsDropped(true, p);
+    });
+    connect(m_rightEdit, &PathHistoryCombo::pathsDropped, this, [this](const QStringList &p) {
+        onPathsDropped(false, p);
+    });
+    connect(m_diffViewer, &DiffViewerWidget::externalFilePairDropped,
+            this, [this](const QString &l, const QString &r) {
+                m_leftEdit->setText(l);
+                m_rightEdit->setText(r);
+            });
 }
 
 void FileCompareWidget::setFiles(const QString &leftPath, const QString &rightPath, bool autoCompare) {
@@ -83,10 +89,34 @@ void FileCompareWidget::compareNow() {
     const QString left = m_leftEdit->text().trimmed();
     const QString right = m_rightEdit->text().trimmed();
     if (left.isEmpty() && right.isEmpty()) {
-        m_diffViewer->clearView(tr("Select two files to compare."));
+        m_diffViewer->clearView(tr("Select two files to compare, or drag & drop them here."));
         return;
     }
-    m_diffViewer->compareFiles(left, right);
+    if (m_diffViewer->compareFiles(left, right)) {
+        if (!left.isEmpty()) {
+            m_leftEdit->addToHistory(left);
+        }
+        if (!right.isEmpty()) {
+            m_rightEdit->addToHistory(right);
+        }
+        emit comparisonStarted(left, right);
+    }
+}
+
+void FileCompareWidget::onPathsDropped(bool leftSide, const QStringList &paths) {
+    if (paths.size() >= 2) {
+        m_leftEdit->setText(paths.at(0));
+        m_rightEdit->setText(paths.at(1));
+        compareNow();
+        return;
+    }
+    if (paths.isEmpty()) {
+        return;
+    }
+    (leftSide ? m_leftEdit : m_rightEdit)->setText(paths.first());
+    if (!m_leftEdit->text().trimmed().isEmpty() && !m_rightEdit->text().trimmed().isEmpty()) {
+        compareNow();
+    }
 }
 
 void FileCompareWidget::navigateNextDiff() {

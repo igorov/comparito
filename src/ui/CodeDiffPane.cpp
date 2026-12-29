@@ -3,17 +3,23 @@
 #include <QAction>
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QHelpEvent>
 #include <QKeyEvent>
 #include <QMenu>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPalette>
+#include <QRegularExpression>
 #include <QScrollBar>
 #include <QTextBlock>
 #include <QTextBlockUserData>
 #include <QToolTip>
+#include <QUrl>
 
 #include <algorithm>
 
@@ -86,11 +92,13 @@ private:
 CodeDiffPane::CodeDiffPane(Side side, QWidget *parent)
     : QPlainTextEdit(parent),
       m_side(side),
-      m_lineNumberArea(new LineNumberArea(this)) {
+      m_lineNumberArea(new LineNumberArea(this)),
+      m_highlighter(new SyntaxHighlighter(document())) {
     setReadOnly(side == Side::Unified);
     setLineWrapMode(QPlainTextEdit::NoWrap);
     setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     setCenterOnScroll(false);
+    setAcceptDrops(true);
 
     connect(this, &CodeDiffPane::blockCountChanged,
             this, &CodeDiffPane::updateLineNumberAreaWidth);
@@ -109,6 +117,12 @@ void CodeDiffPane::setEditableMode(bool editable) {
     setReadOnly(!editable || m_side == Side::Unified);
     updateLineNumberAreaWidth(blockCount());
     m_lineNumberArea->update();
+}
+
+void CodeDiffPane::setSyntaxLanguage(SyntaxLanguage language) {
+    if (m_highlighter) {
+        m_highlighter->setLanguage(language);
+    }
 }
 
 int CodeDiffPane::actionLaneWidth() const {
@@ -138,6 +152,7 @@ void CodeDiffPane::updateLineNumberAreaWidth(int) {
 void CodeDiffPane::updateLineNumberArea(const QRect &rect, int dy) {
     if (dy != 0) {
         m_lineNumberArea->scroll(0, dy);
+        emit viewportMetricsChanged();
     } else {
         m_lineNumberArea->update(0, rect.y(), m_lineNumberArea->width(), rect.height());
     }
@@ -150,6 +165,16 @@ void CodeDiffPane::resizeEvent(QResizeEvent *event) {
     QPlainTextEdit::resizeEvent(event);
     const QRect cr = contentsRect();
     m_lineNumberArea->setGeometry(QRect(cr.left(), cr.top(), lineNumberAreaWidth(), cr.height()));
+    emit viewportMetricsChanged();
+}
+
+int CodeDiffPane::firstVisibleRow() const {
+    return firstVisibleBlock().blockNumber();
+}
+
+int CodeDiffPane::visibleRowCount() const {
+    const int fh = std::max(1, fontMetrics().lineSpacing());
+    return std::max(1, viewport()->height() / fh);
 }
 
 void CodeDiffPane::setDiffContent(const QString &plainText,
@@ -176,12 +201,106 @@ void CodeDiffPane::setDiffContent(const QString &plainText,
     viewport()->update();
     m_lineNumberArea->update();
     m_updatingProgrammatically = false;
+    emit viewportMetricsChanged();
+}
+
+int CodeDiffPane::setSearchQuery(const QString &query, bool caseSensitive, bool useRegex) {
+    m_searchMatches.clear();
+    m_activeSearchMatch = -1;
+
+    if (query.isEmpty()) {
+        applyHighlights();
+        return 0;
+    }
+
+    const QString fullText = document()->toPlainText();
+    if (useRegex) {
+        QRegularExpression::PatternOptions opts = QRegularExpression::MultilineOption;
+        if (!caseSensitive) {
+            opts |= QRegularExpression::CaseInsensitiveOption;
+        }
+        const QRegularExpression rx(query, opts);
+        if (rx.isValid()) {
+            auto it = rx.globalMatch(fullText);
+            while (it.hasNext()) {
+                const auto m = it.next();
+                if (m.capturedLength() > 0) {
+                    m_searchMatches.push_back({static_cast<int>(m.capturedStart()),
+                                               static_cast<int>(m.capturedLength())});
+                }
+            }
+        }
+    } else {
+        const Qt::CaseSensitivity cs = caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive;
+        int pos = 0;
+        while ((pos = fullText.indexOf(query, pos, cs)) >= 0) {
+            m_searchMatches.push_back({pos, query.size()});
+            pos += std::max(1, query.size());
+        }
+    }
+
+    applyHighlights();
+    return m_searchMatches.size();
+}
+
+void CodeDiffPane::setActiveSearchMatch(int matchIndex, bool scrollAndFocus) {
+    if (matchIndex < 0 || matchIndex >= m_searchMatches.size()) {
+        m_activeSearchMatch = -1;
+        applyHighlights();
+        return;
+    }
+
+    m_activeSearchMatch = matchIndex;
+    const SearchMatch &m = m_searchMatches[matchIndex];
+    if (scrollAndFocus) {
+        QTextCursor c(document());
+        c.setPosition(m.startPos);
+        c.setPosition(m.startPos + m.length, QTextCursor::KeepAnchor);
+        m_updatingProgrammatically = true;
+        setTextCursor(c);
+        centerCursor();
+        m_updatingProgrammatically = false;
+    }
+    applyHighlights();
+}
+
+void CodeDiffPane::clearSearchMatches() {
+    if (m_searchMatches.isEmpty() && m_activeSearchMatch < 0) {
+        return;
+    }
+    m_searchMatches.clear();
+    m_activeSearchMatch = -1;
+    applyHighlights();
+}
+
+bool CodeDiffPane::scrollToRealLine(int realLineNumber) {
+    if (realLineNumber <= 0) {
+        return false;
+    }
+    int bestRow = -1;
+    for (int i = 0; i < m_lineInfos.size(); ++i) {
+        const int ln = m_lineInfos[i].lineNumber;
+        if (ln == realLineNumber) {
+            bestRow = i;
+            break;
+        }
+        if (ln > 0 && ln <= realLineNumber) {
+            bestRow = i;
+        }
+    }
+    if (bestRow < 0 && blockCount() > 0) {
+        bestRow = std::clamp(realLineNumber - 1, 0, blockCount() - 1);
+    }
+    if (bestRow >= 0) {
+        scrollToRow(bestRow);
+        return true;
+    }
+    return false;
 }
 
 QStringList CodeDiffPane::extractRealLines() const {
     QStringList lines;
     QTextBlock block = document()->firstBlock();
-    // An empty QTextDocument still has 1 empty block; check if entirely empty with filler/empty doc
     if (document()->blockCount() == 1 && block.text().isEmpty()) {
         const auto *data = static_cast<const DiffBlockData *>(block.userData());
         if (data && data->isFiller) {
@@ -326,6 +445,27 @@ void CodeDiffPane::keyPressEvent(QKeyEvent *event) {
         event->accept();
         return;
     }
+    if (event->matches(QKeySequence::Find)) {
+        emit findRequested();
+        event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::FindNext)) {
+        emit findNextRequested();
+        event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::FindPrevious)) {
+        emit findPrevRequested();
+        event->accept();
+        return;
+    }
+    if ((event->modifiers() & Qt::ControlModifier) && event->key() == Qt::Key_G) {
+        emit goToLineRequested();
+        event->accept();
+        return;
+    }
+
     if (!isReadOnly()) {
         if (event->matches(QKeySequence::Undo)) {
             emit undoRequested();
@@ -338,7 +478,6 @@ void CodeDiffPane::keyPressEvent(QKeyEvent *event) {
             return;
         }
 
-        // If user presses Enter or types a character on an alignment filler block, promote it to a real line
         if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter ||
             (!event->text().isEmpty() && event->text().at(0).isPrint())) {
             QTextBlock cur = textCursor().block();
@@ -353,11 +492,43 @@ void CodeDiffPane::keyPressEvent(QKeyEvent *event) {
     QPlainTextEdit::keyPressEvent(event);
 }
 
+void CodeDiffPane::dragEnterEvent(QDragEnterEvent *event) {
+    if (event->mimeData()->hasUrls()) {
+        for (const QUrl &u : event->mimeData()->urls()) {
+            if (u.isLocalFile() && QFileInfo(u.toLocalFile()).isFile()) {
+                event->acceptProposedAction();
+                return;
+            }
+        }
+    }
+    QPlainTextEdit::dragEnterEvent(event);
+}
+
+void CodeDiffPane::dragMoveEvent(QDragMoveEvent *event) {
+    if (event->mimeData()->hasUrls()) {
+        event->acceptProposedAction();
+        return;
+    }
+    QPlainTextEdit::dragMoveEvent(event);
+}
+
+void CodeDiffPane::dropEvent(QDropEvent *event) {
+    if (event->mimeData()->hasUrls()) {
+        for (const QUrl &u : event->mimeData()->urls()) {
+            if (u.isLocalFile() && QFileInfo(u.toLocalFile()).isFile()) {
+                emit fileDroppedOnPane(u.toLocalFile());
+                event->acceptProposedAction();
+                return;
+            }
+        }
+    }
+    QPlainTextEdit::dropEvent(event);
+}
+
 void CodeDiffPane::contextMenuEvent(QContextMenuEvent *event) {
     QMenu *menu = createStandardContextMenu();
 
     if (!isReadOnly() && m_side != Side::Unified) {
-        // Move cursor to clicked line if there is no active selection so context actions target the clicked row
         if (!textCursor().hasSelection()) {
             setTextCursor(cursorForPosition(event->pos()));
         }
@@ -396,6 +567,15 @@ void CodeDiffPane::contextMenuEvent(QContextMenuEvent *event) {
             });
         }
     }
+
+    menu->addSeparator();
+    QAction *findAct = menu->addAction(tr("Find in file..."));
+    findAct->setShortcut(QKeySequence::Find);
+    connect(findAct, &QAction::triggered, this, &CodeDiffPane::findRequested);
+
+    QAction *gotoAct = menu->addAction(tr("Go to line..."));
+    gotoAct->setShortcut(QKeySequence(QStringLiteral("Ctrl+G")));
+    connect(gotoAct, &QAction::triggered, this, &CodeDiffPane::goToLineRequested);
 
     menu->exec(event->globalPos());
     delete menu;
@@ -520,6 +700,7 @@ QColor CodeDiffPane::inlineHighlightColor(DiffOp op) const {
 
 void CodeDiffPane::applyHighlights() {
     QList<QTextEdit::ExtraSelection> selections;
+    const bool isDark = QApplication::palette().color(QPalette::Base).lightness() < 128;
 
     QTextBlock block = document()->firstBlock();
     int row = 0;
@@ -558,6 +739,27 @@ void CodeDiffPane::applyHighlights() {
 
         block = block.next();
         ++row;
+    }
+
+    if (!m_searchMatches.isEmpty()) {
+        const int docLen = std::max(0, document()->characterCount() - 1);
+        const QColor matchBg = isDark ? QColor(180, 140, 20, 210) : QColor(255, 235, 80, 230);
+        const QColor activeMatchBg = isDark ? QColor(235, 110, 25, 245) : QColor(255, 152, 32, 245);
+
+        for (int i = 0; i < m_searchMatches.size(); ++i) {
+            const SearchMatch &m = m_searchMatches[i];
+            if (m.startPos < 0 || m.length <= 0 || m.startPos >= docLen) {
+                continue;
+            }
+            const int endPos = std::min(docLen, m.startPos + m.length);
+            QTextEdit::ExtraSelection sel;
+            sel.format.setBackground(i == m_activeSearchMatch ? activeMatchBg : matchBg);
+            QTextCursor c(document());
+            c.setPosition(m.startPos);
+            c.setPosition(endPos, QTextCursor::KeepAnchor);
+            sel.cursor = c;
+            selections.append(sel);
+        }
     }
 
     setExtraSelections(selections);

@@ -168,9 +168,33 @@ jobs:
           name: comparito-windows-x64-portable
           path: dist/*-win64-portable.zip
 
+  build-qt6:
+    name: Linux Qt 6 / Plasma 6 — build & test
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias Qt 6
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            ninja-build \
+            qt6-base-dev \
+            qt6-tools-dev-tools
+
+      - name: Compilar y ejecutar pruebas unitarias en Qt 6
+        run: |
+          cmake -B build-qt6 -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-qt6
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build-qt6 --output-on-failure
+
   publish-release:
     name: Publicar artefactos en GitHub Release
-    needs: [build-and-package, build-appimage, build-windows]
+    needs: [build-and-package, build-appimage, build-windows, build-qt6]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
